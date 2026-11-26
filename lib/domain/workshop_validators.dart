@@ -25,7 +25,9 @@ class WorkshopValidators {
     final region = match.group(1)!;
     final digits = match.group(2)!;
     final suffix = match.group(3)!;
-    final normalized = suffix.isEmpty ? '$region $digits' : '$region $digits $suffix';
+    final normalized = suffix.isEmpty
+        ? '$region $digits'
+        : '$region $digits $suffix';
     if (normalized.replaceAll(' ', '').length < 4) {
       throw const ValidationException(
         'Plat nomor minimal 4 karakter alfanumerik.',
@@ -110,9 +112,7 @@ class WorkshopValidators {
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
     if (maxLength != null && cleaned.length > maxLength) {
-      throw ValidationException(
-        'Teks maksimal $maxLength karakter.',
-      );
+      throw ValidationException('Teks maksimal $maxLength karakter.');
     }
     return cleaned;
   }

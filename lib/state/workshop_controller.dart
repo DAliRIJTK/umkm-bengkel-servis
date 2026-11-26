@@ -12,8 +12,8 @@ class WorkshopController extends ChangeNotifier {
     required this._store,
     PinRateLimiter? rateLimiter,
     DateTime Function()? clock,
-  })  : _clock = clock ?? DateTime.now,
-        _rateLimiter = rateLimiter ?? PinRateLimiter(clock: clock);
+  }) : _clock = clock ?? DateTime.now,
+       _rateLimiter = rateLimiter ?? PinRateLimiter(clock: clock);
 
   final WorkshopStore _store;
   final DateTime Function() _clock;
@@ -104,6 +104,9 @@ class WorkshopController extends ChangeNotifier {
 
   Future<void> resetToDemoSeed() {
     return _enqueue(() async {
+      if (isReady) {
+        _requireAdmin();
+      }
       _isLoading = true;
       _loadError = null;
       notifyListeners();
@@ -111,6 +114,8 @@ class WorkshopController extends ChangeNotifier {
         final seeded = WorkshopSeed.createInitialSnapshot(now: _clock());
         await _store.save(seeded);
         _snapshot = seeded;
+        _rateLimiter.reset();
+        _isAdminUnlocked = false;
       } on Object catch (e) {
         _loadError = 'Gagal membuat ulang data demo: $e';
       } finally {

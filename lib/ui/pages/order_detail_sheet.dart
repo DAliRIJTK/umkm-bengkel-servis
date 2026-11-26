@@ -17,10 +17,8 @@ Future<void> showOrderDetailSheet(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (sheetContext) => _OrderDetailSheetBody(
-      controller: controller,
-      orderId: orderId,
-    ),
+    builder: (sheetContext) =>
+        _OrderDetailSheetBody(controller: controller, orderId: orderId),
   );
 }
 
@@ -96,20 +94,16 @@ class _OrderDetailSheetBodyState extends State<_OrderDetailSheetBody> {
   Future<void> _showAddItemDialog(ServiceOrder order) async {
     await showDialog<void>(
       context: context,
-      builder: (_) => _AddItemDialog(
-        controller: widget.controller,
-        orderId: order.id,
-      ),
+      builder: (_) =>
+          _AddItemDialog(controller: widget.controller, orderId: order.id),
     );
   }
 
   Future<void> _showPaymentDialog(ServiceOrder order) async {
     await showDialog<void>(
       context: context,
-      builder: (_) => _RecordPaymentDialog(
-        controller: widget.controller,
-        order: order,
-      ),
+      builder: (_) =>
+          _RecordPaymentDialog(controller: widget.controller, order: order),
     );
   }
 
@@ -176,13 +170,16 @@ class _OrderDetailSheetBodyState extends State<_OrderDetailSheetBody> {
                         runSpacing: 6,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Text(
-                            order.plateNumber,
-                            style: context.tabularText(
-                              theme.textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w800,
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              order.plateNumber,
+                              style: context.tabularText(
+                                theme.textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                                monospace: true,
                               ),
-                              monospace: true,
                             ),
                           ),
                           Container(
@@ -241,7 +238,8 @@ class _OrderDetailSheetBodyState extends State<_OrderDetailSheetBody> {
                         _DetailInfoRow(
                           icon: Icons.person_outline_rounded,
                           label: 'Pelanggan',
-                          value: '${order.customerName} (${order.customerPhone})',
+                          value:
+                              '${order.customerName} (${order.customerPhone})',
                           tabular: true,
                         ),
                         const SizedBox(height: 8),
@@ -318,10 +316,13 @@ class _OrderDetailSheetBodyState extends State<_OrderDetailSheetBody> {
                 ],
                 if (nextOptions.isNotEmpty) ...[
                   const SizedBox(height: 16),
-                  Text(
-                    'Ubah Status',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'Ubah Status',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -373,11 +374,14 @@ class _OrderDetailSheetBodyState extends State<_OrderDetailSheetBody> {
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(
-                      'Item Servis & Sparepart (${formatNumber(order.items.length)})',
-                      style: context.tabularText(
-                        theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        'Item Servis & Sparepart (${formatNumber(order.items.length)})',
+                        style: context.tabularText(
+                          theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ),
@@ -425,10 +429,13 @@ class _OrderDetailSheetBodyState extends State<_OrderDetailSheetBody> {
                     ),
                   ),
                 const SizedBox(height: 18),
-                Text(
-                  'Ringkasan Pembayaran',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Ringkasan Pembayaran',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -454,8 +461,8 @@ class _OrderDetailSheetBodyState extends State<_OrderDetailSheetBody> {
                           highlightColor: order.isPaidOff
                               ? colors.successFg
                               : (order.remainingIdr > 0
-                                  ? colors.warningFg
-                                  : null),
+                                    ? colors.warningFg
+                                    : null),
                         ),
                         if (order.payments.isNotEmpty) ...[
                           const SizedBox(height: 12),
@@ -487,7 +494,8 @@ class _OrderDetailSheetBodyState extends State<_OrderDetailSheetBody> {
                   runSpacing: 10,
                   children: [
                     FilledButton.icon(
-                      onPressed: (!order.status.isTerminal &&
+                      onPressed:
+                          (!order.status.isTerminal &&
                               order.items.isNotEmpty &&
                               order.remainingIdr > 0 &&
                               !_isBusy)
@@ -526,14 +534,11 @@ class _OrderDetailSheetBodyState extends State<_OrderDetailSheetBody> {
     if (next == OrderStatus.dibatalkan) {
       return OutlinedButton.icon(
         onPressed: _isBusy ? null : () => _handleTransition(order, next),
-        icon: Icon(
-          Icons.cancel_outlined,
-          color: context.wsColors.dangerFg,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: context.wsColors.dangerFg,
         ),
-        label: Text(
-          next.label,
-          style: TextStyle(color: context.wsColors.dangerFg),
-        ),
+        icon: const Icon(Icons.cancel_outlined),
+        label: Text(next.label),
       );
     }
 
@@ -679,7 +684,7 @@ class _OrderLineItemRow extends StatelessWidget {
           ),
           IconButton(
             onPressed: canDelete ? onDelete : null,
-            tooltip: 'Hapus item',
+            tooltip: 'Hapus ${item.nameSnapshot}',
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             icon: const Icon(Icons.delete_outline_rounded),
           ),
@@ -712,9 +717,9 @@ class _MoneyRow extends StatelessWidget {
     final amountStyle = context.tabularText(
       (emphasize ? theme.textTheme.titleMedium : theme.textTheme.bodyMedium)
           ?.copyWith(
-        fontWeight: emphasize ? FontWeight.w800 : FontWeight.w600,
-        color: highlightColor,
-      ),
+            fontWeight: emphasize ? FontWeight.w800 : FontWeight.w600,
+            color: highlightColor,
+          ),
     );
 
     return Row(
@@ -785,10 +790,7 @@ class _PaymentHistoryRow extends StatelessWidget {
 }
 
 class _AddItemDialog extends StatefulWidget {
-  const _AddItemDialog({
-    required this.controller,
-    required this.orderId,
-  });
+  const _AddItemDialog({required this.controller, required this.orderId});
 
   final WorkshopController controller;
   final String orderId;
@@ -905,7 +907,7 @@ class _AddItemDialogState extends State<_AddItemDialog> {
                       item: item,
                       selected: _selectedCatalogId == item.id,
                       onTap: _isSaving
-                          ? () {}
+                          ? null
                           : () => setState(() => _selectedCatalogId = item.id),
                     ),
                     const SizedBox(height: 8),
@@ -921,8 +923,9 @@ class _AddItemDialogState extends State<_AddItemDialog> {
                 Row(
                   children: [
                     IconButton.outlined(
-                      onPressed:
-                          (!_isSaving && _qty > 1) ? () => _setQty(_qty - 1) : null,
+                      onPressed: (!_isSaving && _qty > 1)
+                          ? () => _setQty(_qty - 1)
+                          : null,
                       tooltip: 'Kurangi jumlah',
                       constraints: const BoxConstraints(
                         minWidth: 48,
@@ -941,6 +944,13 @@ class _AddItemDialogState extends State<_AddItemDialog> {
                         ],
                         textAlign: TextAlign.center,
                         style: context.tabularText(theme.textTheme.titleMedium),
+                        decoration: const InputDecoration(
+                          labelText: 'Jumlah',
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 12,
+                          ),
+                        ),
                         validator: (val) {
                           final parsed = int.tryParse((val ?? '').trim());
                           if (parsed == null || parsed <= 0) {
@@ -997,7 +1007,7 @@ class _CatalogPickerTile extends StatelessWidget {
 
   final CatalogItem item;
   final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -1009,78 +1019,85 @@ class _CatalogPickerTile extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(
-          color: selected ? colors.infoFg : colors.border,
+          color: selected ? colors.infoFg : colors.controlBorder,
           width: selected ? 1.8 : 1.2,
         ),
       ),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-          child: Padding(
-            padding: const EdgeInsets.all(10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+      child: MergeSemantics(
+        child: Semantics(
+          selected: selected,
+          inMutuallyExclusiveGroup: true,
+          enabled: onTap != null,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Text(
-                        item.name,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Icon(
-                      selected
-                          ? Icons.radio_button_checked_rounded
-                          : Icons.radio_button_unchecked_rounded,
-                      size: 20,
-                      color: selected
-                          ? colors.infoFg
-                          : colors.mutedForeground,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 2,
-                  children: [
-                    Text(
-                      item.sku,
-                      style: context.tabularText(
-                        theme.textTheme.labelSmall?.copyWith(
-                          color: colors.mutedForeground,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      '${formatIdr(item.priceIdr)}/${item.unit}',
-                      style: context.tabularText(
-                        theme.textTheme.labelSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    if (item.kind == CatalogKind.sparepart)
-                      Text(
-                        'Stok: ${formatNumber(item.stockQty)}',
-                        style: context.tabularText(
-                          theme.textTheme.labelSmall?.copyWith(
-                            color: item.isLowStock
-                                ? colors.warningFg
-                                : colors.mutedForeground,
-                            fontWeight: FontWeight.w600,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            item.name,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                      ),
+                        const SizedBox(width: 8),
+                        Icon(
+                          selected
+                              ? Icons.radio_button_checked_rounded
+                              : Icons.radio_button_unchecked_rounded,
+                          size: 20,
+                          color: selected
+                              ? colors.infoFg
+                              : colors.mutedForeground,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 2,
+                      children: [
+                        Text(
+                          item.sku,
+                          style: context.tabularText(
+                            theme.textTheme.labelSmall?.copyWith(
+                              color: colors.mutedForeground,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '${formatIdr(item.priceIdr)}/${item.unit}',
+                          style: context.tabularText(
+                            theme.textTheme.labelSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        if (item.kind == CatalogKind.sparepart)
+                          Text(
+                            'Stok: ${formatNumber(item.stockQty)}',
+                            style: context.tabularText(
+                              theme.textTheme.labelSmall?.copyWith(
+                                color: item.isLowStock
+                                    ? colors.warningFg
+                                    : colors.mutedForeground,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -1090,10 +1107,7 @@ class _CatalogPickerTile extends StatelessWidget {
 }
 
 class _RecordPaymentDialog extends StatefulWidget {
-  const _RecordPaymentDialog({
-    required this.controller,
-    required this.order,
-  });
+  const _RecordPaymentDialog({required this.controller, required this.order});
 
   final WorkshopController controller;
   final ServiceOrder order;
@@ -1220,8 +1234,9 @@ class _RecordPaymentDialogState extends State<_RecordPaymentDialog> {
                         label: Text(m.label),
                         selected: _method == m,
                         materialTapTargetSize: MaterialTapTargetSize.padded,
-                        onSelected:
-                            _isSaving ? null : (_) => setState(() => _method = m),
+                        onSelected: _isSaving
+                            ? null
+                            : (_) => setState(() => _method = m),
                       ),
                   ],
                 ),

@@ -49,7 +49,9 @@ class JsonFileWorkshopStore implements WorkshopStore {
   Future<void> save(WorkshopSnapshot snapshot) async {
     await file.parent.create(recursive: true);
     final tmpFile = File('${file.path}.tmp');
-    final encoded = const JsonEncoder.withIndent('  ').convert(snapshot.toJson());
+    final encoded = const JsonEncoder.withIndent(
+      '  ',
+    ).convert(snapshot.toJson());
     await tmpFile.writeAsString(encoded, flush: true);
     await tmpFile.rename(file.path);
   }

@@ -47,10 +47,13 @@ class _CashRecapPageState extends State<CashRecapPage> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Rekap Kas & Stok',
-                      style: textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        'Rekap Kas & Stok',
+                        style: textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -75,17 +78,12 @@ class _CashRecapPageState extends State<CashRecapPage> {
             SegmentedButton<bool>(
               showSelectedIcon: false,
               segments: const [
-                ButtonSegment<bool>(
-                  value: false,
-                  label: Text('Semua Aktif'),
-                ),
-                ButtonSegment<bool>(
-                  value: true,
-                  label: Text('Hari Ini'),
-                ),
+                ButtonSegment<bool>(value: false, label: Text('Semua Aktif')),
+                ButtonSegment<bool>(value: true, label: Text('Hari Ini')),
               ],
               selected: {_todayOnly},
-              onSelectionChanged: (sel) => setState(() => _todayOnly = sel.first),
+              onSelectionChanged: (sel) =>
+                  setState(() => _todayOnly = sel.first),
             ),
             const SizedBox(height: 14),
             Card(
@@ -108,7 +106,9 @@ class _CashRecapPageState extends State<CashRecapPage> {
                                 ? 'Omzet Masuk Hari Ini'
                                 : 'Omzet Masuk Aktif',
                             style: textTheme.titleSmall?.copyWith(
-                              color: colorScheme.onPrimary.withValues(alpha: 0.9),
+                              color: colorScheme.onPrimary.withValues(
+                                alpha: 0.9,
+                              ),
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -157,16 +157,21 @@ class _CashRecapPageState extends State<CashRecapPage> {
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(
-                            'Piutang Work Order Aktif',
-                            style: textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              'Piutang Work Order Aktif',
+                              style: textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
                         const SizedBox(width: 8),
                         StatusPill(
                           label: '${formatNumber(recap.unpaidOrderCount)} WO',
+                          semanticLabel:
+                              '${formatNumber(recap.unpaidOrderCount)} work order belum lunas',
                           background: recap.unpaidOrderCount > 0
                               ? colors.warningBg
                               : colors.successBg,
@@ -202,10 +207,13 @@ class _CashRecapPageState extends State<CashRecapPage> {
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    'Daftar Belanja Restock Prioritas',
-                    style: textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      'Daftar Belanja Restock Prioritas',
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
@@ -213,6 +221,8 @@ class _CashRecapPageState extends State<CashRecapPage> {
                   const SizedBox(width: 8),
                   StatusPill(
                     label: '${formatNumber(recap.lowStockItems.length)} Item',
+                    semanticLabel:
+                        '${formatNumber(recap.lowStockItems.length)} sparepart stok menipis',
                     background: colors.dangerBg,
                     foreground: colors.dangerFg,
                     icon: Icons.warning_amber_rounded,
@@ -319,11 +329,14 @@ class _AdminLockedView extends StatelessWidget {
                     color: colorScheme.primary,
                   ),
                   const SizedBox(height: 14),
-                  Text(
-                    'Mode Admin Terkunci',
-                    textAlign: TextAlign.center,
-                    style: textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'Mode Admin Terkunci',
+                      textAlign: TextAlign.center,
+                      style: textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:umkm_app/domain/workshop_exceptions.dart';
 import 'package:umkm_app/state/workshop_controller.dart';
+import 'package:umkm_app/ui/widgets/workshop_badges.dart';
 import 'package:umkm_app/ui/workshop_theme.dart';
 
 /// Prompts for the Owner Admin PIN (4-8 digits) and returns true when unlocked.
@@ -71,65 +72,77 @@ class _AdminPinDialogState extends State<_AdminPinDialog> {
       title: const Text('Verifikasi PIN Pemilik'),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 360),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Masukkan PIN 4–8 digit untuk membuka restock sparepart, edit katalog, dan rekap kas.',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: colors.mutedForeground,
-                    ),
-              ),
-              const SizedBox(height: 14),
-              TextFormField(
-                key: const Key('admin_pin_input'),
-                controller: _pinController,
-                obscureText: _obscure,
-                keyboardType: TextInputType.number,
-                maxLength: 8,
-                autofocus: true,
-                decoration: InputDecoration(
-                  labelText: 'PIN Admin',
-                  hintText: 'Contoh demo: 123456',
-                  errorText: _errorText,
-                  suffixIcon: IconButton(
-                    tooltip: _obscure ? 'Tampilkan PIN' : 'Sembunyikan PIN',
-                    onPressed: () => setState(() => _obscure = !_obscure),
-                    icon: Icon(
-                      _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                    ),
+        child: SingleChildScrollView(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Masukkan PIN 4–8 digit untuk membuka restock sparepart, edit katalog, dan rekap kas.',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: colors.mutedForeground,
                   ),
                 ),
-                validator: (val) {
-                  final v = (val ?? '').trim();
-                  if (!RegExp(r'^[0-9]{4,8}$').hasMatch(v)) {
-                    return 'Masukkan 4–8 digit angka.';
-                  }
-                  return null;
-                },
-                onFieldSubmitted: (_) => _submitting ? null : _submit(),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                widget.controller.isPinRateLimited
-                    ? 'Terkunci sementara (${widget.controller.pinLockRemainingSeconds} dtk)'
-                    : 'Sisa percobaan: ${widget.controller.pinAttemptsRemaining} dari 5',
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                const SizedBox(height: 14),
+                TextFormField(
+                  key: const Key('admin_pin_input'),
+                  controller: _pinController,
+                  obscureText: _obscure,
+                  keyboardType: TextInputType.number,
+                  maxLength: 8,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    labelText: 'PIN Admin',
+                    hintText: 'Masukkan 4–8 digit PIN',
+                    suffixIcon: IconButton(
+                      tooltip: _obscure ? 'Tampilkan PIN' : 'Sembunyikan PIN',
+                      onPressed: () => setState(() => _obscure = !_obscure),
+                      icon: Icon(
+                        _obscure
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                      ),
+                    ),
+                  ),
+                  validator: (val) {
+                    final v = (val ?? '').trim();
+                    if (!RegExp(r'^[0-9]{4,8}$').hasMatch(v)) {
+                      return 'Masukkan 4–8 digit angka.';
+                    }
+                    return null;
+                  },
+                  onFieldSubmitted: (_) => _submitting ? null : _submit(),
+                ),
+                if (_errorText != null) ...[
+                  const SizedBox(height: 8),
+                  InlineErrorBanner(message: _errorText!),
+                ],
+                const SizedBox(height: 8),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    widget.controller.isPinRateLimited
+                        ? 'Terkunci sementara (${widget.controller.pinLockRemainingSeconds} dtk)'
+                        : 'Sisa percobaan: ${widget.controller.pinAttemptsRemaining} dari 5',
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
                       color: widget.controller.isPinRateLimited
                           ? Theme.of(context).colorScheme.error
                           : colors.mutedForeground,
                     ),
-              ),
-            ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
       actions: [
         TextButton(
-          onPressed: _submitting ? null : () => Navigator.of(context).pop(false),
+          onPressed: _submitting
+              ? null
+              : () => Navigator.of(context).pop(false),
           child: const Text('Batal'),
         ),
         FilledButton(

@@ -75,10 +75,13 @@ class SettingsPage extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(
-                            'Tema Tampilan',
-                            style: textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              'Tema Tampilan',
+                              style: textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
@@ -117,22 +120,33 @@ class SettingsPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Icon(
-                          Icons.storefront_outlined,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Profil Bengkel',
-                            style: textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.storefront_outlined,
+                              color: Theme.of(context).colorScheme.primary,
                             ),
-                          ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Semantics(
+                                header: true,
+                                child: Text(
+                                  'Profil Bengkel',
+                                  style: textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 8),
                         OutlinedButton.icon(
                           key: const Key('settings_edit_profile_btn'),
                           onPressed: () => _handleEditProfile(context),
@@ -155,7 +169,8 @@ class SettingsPage extends StatelessWidget {
                     const SizedBox(height: 10),
                     _InfoRow(
                       label: 'Interval Servis Berikutnya (km)',
-                      value: '${formatNumber(settings.defaultNextServiceKm)} km',
+                      value:
+                          '${formatNumber(settings.defaultNextServiceKm)} km',
                       isTabular: true,
                     ),
                     const SizedBox(height: 10),
@@ -176,28 +191,41 @@ class SettingsPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Icon(
-                          Icons.security_outlined,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Keamanan & PIN Admin',
-                            style: textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.security_outlined,
+                              color: Theme.of(context).colorScheme.primary,
                             ),
-                          ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Semantics(
+                                header: true,
+                                child: Text(
+                                  'Keamanan & PIN Admin',
+                                  style: textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 8),
                         StatusPill(
                           label: isUnlocked ? 'TERBUKA' : 'TERKUNCI',
-                          background:
-                              isUnlocked ? colors.successBg : colors.neutralBg,
-                          foreground:
-                              isUnlocked ? colors.successFg : colors.neutralFg,
+                          background: isUnlocked
+                              ? colors.successBg
+                              : colors.neutralBg,
+                          foreground: isUnlocked
+                              ? colors.successFg
+                              : colors.neutralFg,
                           icon: isUnlocked
                               ? Icons.lock_open_rounded
                               : Icons.lock_outline_rounded,
@@ -222,10 +250,7 @@ class SettingsPage extends StatelessWidget {
                           FilledButton.icon(
                             onPressed: () =>
                                 showAdminPinDialog(context, controller),
-                            icon: const Icon(
-                              Icons.lock_open_rounded,
-                              size: 18,
-                            ),
+                            icon: const Icon(Icons.lock_open_rounded, size: 18),
                             label: const Text('Buka Admin'),
                           ),
                         OutlinedButton.icon(
@@ -416,9 +441,7 @@ class _EditWorkshopProfileDialogState
               children: [
                 TextFormField(
                   controller: _nameCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Nama Bengkel',
-                  ),
+                  decoration: const InputDecoration(labelText: 'Nama Bengkel'),
                   validator: (v) {
                     if ((v ?? '').trim().isEmpty) {
                       return 'Nama bengkel wajib diisi.';
@@ -486,7 +509,9 @@ class _EditWorkshopProfileDialogState
       ),
       actions: [
         TextButton(
-          onPressed: _submitting ? null : () => Navigator.of(context).pop(false),
+          onPressed: _submitting
+              ? null
+              : () => Navigator.of(context).pop(false),
           child: const Text('Batal'),
         ),
         FilledButton(
@@ -576,9 +601,7 @@ class _ChangeAdminPinDialogState extends State<_ChangeAdminPinDialog> {
                   obscureText: true,
                   keyboardType: TextInputType.number,
                   maxLength: 8,
-                  decoration: const InputDecoration(
-                    labelText: 'PIN Saat Ini',
-                  ),
+                  decoration: const InputDecoration(labelText: 'PIN Saat Ini'),
                   validator: _validatePin,
                 ),
                 const SizedBox(height: 10),
@@ -622,7 +645,9 @@ class _ChangeAdminPinDialogState extends State<_ChangeAdminPinDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: _submitting ? null : () => Navigator.of(context).pop(false),
+          onPressed: _submitting
+              ? null
+              : () => Navigator.of(context).pop(false),
           child: const Text('Batal'),
         ),
         FilledButton(

@@ -9,23 +9,23 @@ class StatusPill extends StatelessWidget {
     required this.background,
     required this.foreground,
     this.icon,
+    this.semanticLabel,
   });
 
   final String label;
   final Color background;
   final Color foreground;
   final IconData? icon;
+  final String? semanticLabel;
 
-  factory StatusPill.fromOrderStatus(
-    BuildContext context,
-    OrderStatus status,
-  ) {
+  factory StatusPill.fromOrderStatus(BuildContext context, OrderStatus status) {
     final (bg, fg) = context.wsColors.statusColors(status);
     return StatusPill(
       label: status.label,
       background: bg,
       foreground: fg,
       icon: _statusIcon(status),
+      semanticLabel: 'Status: ${status.label}',
     );
   }
 
@@ -43,7 +43,8 @@ class StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Status: $label',
+      label: semanticLabel ?? label,
+      excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
@@ -62,9 +63,9 @@ class StatusPill extends StatelessWidget {
                 label,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: foreground,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  color: foreground,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],
@@ -95,11 +96,7 @@ class InlineErrorBanner extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              Icons.error_outline_rounded,
-              size: 18,
-              color: colors.dangerFg,
-            ),
+            Icon(Icons.error_outline_rounded, size: 18, color: colors.dangerFg),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -142,33 +139,29 @@ class EmptyStateCard extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              icon,
-              size: 40,
-              color: Theme.of(context).colorScheme.primary,
-            ),
+            Icon(icon, size: 40, color: Theme.of(context).colorScheme.primary),
             const SizedBox(height: 12),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+            Semantics(
+              header: true,
+              child: Text(
+                title,
+                textAlign: TextAlign.center,
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              ),
             ),
             const SizedBox(height: 6),
             Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: colors.mutedForeground,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: colors.mutedForeground),
             ),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: 16),
-              OutlinedButton(
-                onPressed: onAction,
-                child: Text(actionLabel!),
-              ),
+              OutlinedButton(onPressed: onAction, child: Text(actionLabel!)),
             ],
           ],
         ),

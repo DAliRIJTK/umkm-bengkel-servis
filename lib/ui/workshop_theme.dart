@@ -7,6 +7,7 @@ class WorkshopColors extends ThemeExtension<WorkshopColors> {
     required this.onAccent,
     required this.surfaceContainer,
     required this.border,
+    required this.controlBorder,
     required this.mutedForeground,
     required this.successBg,
     required this.successFg,
@@ -26,6 +27,7 @@ class WorkshopColors extends ThemeExtension<WorkshopColors> {
   final Color onAccent;
   final Color surfaceContainer;
   final Color border;
+  final Color controlBorder;
   final Color mutedForeground;
   final Color successBg;
   final Color successFg;
@@ -41,15 +43,16 @@ class WorkshopColors extends ThemeExtension<WorkshopColors> {
   final Color tealFg;
 
   static const light = WorkshopColors(
-    accent: Color(0xFFEA580C),
+    accent: Color(0xFFC2410C),
     onAccent: Color(0xFFFFFFFF),
     surfaceContainer: Color(0xFFE9EEF6),
     border: Color(0xFFBFDBFE),
+    controlBorder: Color(0xFF64748B),
     mutedForeground: Color(0xFF475569),
     successBg: Color(0xFFD1FAE5),
     successFg: Color(0xFF047857),
     warningBg: Color(0xFFFEF3C7),
-    warningFg: Color(0xFFB45309),
+    warningFg: Color(0xFF92400E),
     dangerBg: Color(0xFFFEE2E2),
     dangerFg: Color(0xFFB91C1C),
     infoBg: Color(0xFFDBEAFE),
@@ -65,6 +68,7 @@ class WorkshopColors extends ThemeExtension<WorkshopColors> {
     onAccent: Color(0xFF1C0A00),
     surfaceContainer: Color(0xFF111C30),
     border: Color(0xFF283A5A),
+    controlBorder: Color(0xFF7C92B0),
     mutedForeground: Color(0xFF94A3B8),
     successBg: Color(0xFF064E3B),
     successFg: Color(0xFF6EE7B7),
@@ -97,6 +101,7 @@ class WorkshopColors extends ThemeExtension<WorkshopColors> {
     Color? onAccent,
     Color? surfaceContainer,
     Color? border,
+    Color? controlBorder,
     Color? mutedForeground,
     Color? successBg,
     Color? successFg,
@@ -110,26 +115,26 @@ class WorkshopColors extends ThemeExtension<WorkshopColors> {
     Color? neutralFg,
     Color? tealBg,
     Color? tealFg,
-  }) =>
-      WorkshopColors(
-        accent: accent ?? this.accent,
-        onAccent: onAccent ?? this.onAccent,
-        surfaceContainer: surfaceContainer ?? this.surfaceContainer,
-        border: border ?? this.border,
-        mutedForeground: mutedForeground ?? this.mutedForeground,
-        successBg: successBg ?? this.successBg,
-        successFg: successFg ?? this.successFg,
-        warningBg: warningBg ?? this.warningBg,
-        warningFg: warningFg ?? this.warningFg,
-        dangerBg: dangerBg ?? this.dangerBg,
-        dangerFg: dangerFg ?? this.dangerFg,
-        infoBg: infoBg ?? this.infoBg,
-        infoFg: infoFg ?? this.infoFg,
-        neutralBg: neutralBg ?? this.neutralBg,
-        neutralFg: neutralFg ?? this.neutralFg,
-        tealBg: tealBg ?? this.tealBg,
-        tealFg: tealFg ?? this.tealFg,
-      );
+  }) => WorkshopColors(
+    accent: accent ?? this.accent,
+    onAccent: onAccent ?? this.onAccent,
+    surfaceContainer: surfaceContainer ?? this.surfaceContainer,
+    border: border ?? this.border,
+    controlBorder: controlBorder ?? this.controlBorder,
+    mutedForeground: mutedForeground ?? this.mutedForeground,
+    successBg: successBg ?? this.successBg,
+    successFg: successFg ?? this.successFg,
+    warningBg: warningBg ?? this.warningBg,
+    warningFg: warningFg ?? this.warningFg,
+    dangerBg: dangerBg ?? this.dangerBg,
+    dangerFg: dangerFg ?? this.dangerFg,
+    infoBg: infoBg ?? this.infoBg,
+    infoFg: infoFg ?? this.infoFg,
+    neutralBg: neutralBg ?? this.neutralBg,
+    neutralFg: neutralFg ?? this.neutralFg,
+    tealBg: tealBg ?? this.tealBg,
+    tealFg: tealFg ?? this.tealFg,
+  );
 
   @override
   WorkshopColors lerp(WorkshopColors? other, double t) {
@@ -139,9 +144,12 @@ class WorkshopColors extends ThemeExtension<WorkshopColors> {
       onAccent: Color.lerp(onAccent, other.onAccent, t) ?? onAccent,
       surfaceContainer:
           Color.lerp(surfaceContainer, other.surfaceContainer, t) ??
-              surfaceContainer,
+          surfaceContainer,
       border: Color.lerp(border, other.border, t) ?? border,
-      mutedForeground: Color.lerp(mutedForeground, other.mutedForeground, t) ??
+      controlBorder:
+          Color.lerp(controlBorder, other.controlBorder, t) ?? controlBorder,
+      mutedForeground:
+          Color.lerp(mutedForeground, other.mutedForeground, t) ??
           mutedForeground,
       successBg: Color.lerp(successBg, other.successBg, t) ?? successBg,
       successFg: Color.lerp(successFg, other.successFg, t) ?? successFg,
@@ -173,26 +181,36 @@ class WorkshopTheme {
             onPrimary: Color(0xFF08142B),
             secondary: Color(0xFF3B82F6),
             onSecondary: Color(0xFFFFFFFF),
+            secondaryContainer: Color(0xFF1E3A8A),
+            onSecondaryContainer: Color(0xFFDBEAFE),
             surface: Color(0xFF17253D),
             onSurface: Color(0xFFF1F5F9),
+            onSurfaceVariant: Color(0xFFCBD5E1),
             error: Color(0xFFF87171),
             onError: Color(0xFF2D0505),
-            outline: Color(0xFF283A5A),
+            outline: Color(0xFF7C92B0),
           )
         : const ColorScheme.light(
             primary: Color(0xFF1E40AF),
             onPrimary: Color(0xFFFFFFFF),
             secondary: Color(0xFF3B82F6),
             onSecondary: Color(0xFFFFFFFF),
+            secondaryContainer: Color(0xFFDBEAFE),
+            onSecondaryContainer: Color(0xFF1E3A8A),
             surface: Color(0xFFFFFFFF),
             onSurface: Color(0xFF0F172A),
+            onSurfaceVariant: Color(0xFF475569),
             error: Color(0xFFDC2626),
             onError: Color(0xFFFFFFFF),
-            outline: Color(0xFFBFDBFE),
+            outline: Color(0xFF64748B),
           );
 
-    final scaffoldBg =
-        isDark ? const Color(0xFF0B1220) : const Color(0xFFEFF6FF);
+    final scaffoldBg = isDark
+        ? const Color(0xFF0B1220)
+        : const Color(0xFFEFF6FF);
+    final navIndicator = isDark
+        ? const Color(0xFF1E3A8A)
+        : const Color(0xFFBFDBFE);
 
     return ThemeData(
       useMaterial3: true,
@@ -201,7 +219,9 @@ class WorkshopTheme {
       scaffoldBackgroundColor: scaffoldBg,
       extensions: [tokens],
       appBarTheme: AppBarTheme(
-        backgroundColor: isDark ? const Color(0xFF111C30) : const Color(0xFF1E40AF),
+        backgroundColor: isDark
+            ? const Color(0xFF111C30)
+            : const Color(0xFF1E40AF),
         foregroundColor: isDark ? const Color(0xFFF1F5F9) : Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -219,14 +239,17 @@ class WorkshopTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: isDark ? const Color(0xFF0B1220) : Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 14,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: tokens.border),
+          borderSide: BorderSide(color: tokens.controlBorder, width: 1.3),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: tokens.border, width: 1.2),
+          borderSide: BorderSide(color: tokens.controlBorder, width: 1.3),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
@@ -248,30 +271,74 @@ class WorkshopTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(48, 48),
-          side: BorderSide(color: tokens.border, width: 1.4),
+          side: BorderSide(color: tokens.controlBorder, width: 1.4),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          minimumSize: const Size(48, 48),
+        style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: colorScheme.surface,
+        selectedColor: colorScheme.secondaryContainer,
+        checkmarkColor: colorScheme.onSecondaryContainer,
+        side: BorderSide(color: tokens.controlBorder, width: 1.2),
+        labelStyle: TextStyle(
+          color: colorScheme.onSurface,
+          fontWeight: FontWeight.w600,
+        ),
+        secondaryLabelStyle: TextStyle(
+          color: colorScheme.onSecondaryContainer,
+          fontWeight: FontWeight.w700,
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: tokens.accent,
         foregroundColor: tokens.onAccent,
         elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: tokens.surfaceContainer,
-        indicatorColor: tokens.infoBg,
+        indicatorColor: navIndicator,
         elevation: 0,
-        height: 72,
+        height: 80,
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            color: selected
+                ? colorScheme.onSecondaryContainer
+                : tokens.mutedForeground,
+          );
+        }),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected
+                ? colorScheme.onSecondaryContainer
+                : tokens.mutedForeground,
+          );
+        }),
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: tokens.surfaceContainer,
+        indicatorColor: navIndicator,
+        selectedIconTheme: IconThemeData(
+          color: colorScheme.onSecondaryContainer,
+        ),
+        unselectedIconTheme: IconThemeData(color: tokens.mutedForeground),
+        selectedLabelTextStyle: TextStyle(
+          fontWeight: FontWeight.w700,
+          color: colorScheme.onSecondaryContainer,
+        ),
+        unselectedLabelTextStyle: TextStyle(
+          fontWeight: FontWeight.w500,
+          color: tokens.mutedForeground,
+        ),
       ),
       snackBarTheme: const SnackBarThemeData(
         behavior: SnackBarBehavior.floating,

@@ -42,38 +42,41 @@ void main() {
       expect(PinCrypto.constantTimeEquals('abc', 'abcd'), isFalse);
     });
 
-    test('rate limiter locks after 5 consecutive failures and resets after cooldown', () {
-      var now = DateTime(2026, 11, 26, 10, 0, 0);
-      final limiter = PinRateLimiter(
-        maxAttempts: 5,
-        lockDuration: const Duration(seconds: 30),
-        clock: () => now,
-      );
+    test(
+      'rate limiter locks after 5 consecutive failures and resets after cooldown',
+      () {
+        var now = DateTime(2026, 11, 26, 10, 0, 0);
+        final limiter = PinRateLimiter(
+          maxAttempts: 5,
+          lockDuration: const Duration(seconds: 30),
+          clock: () => now,
+        );
 
-      expect(limiter.isLocked, isFalse);
-      expect(limiter.attemptsRemaining, 5);
-
-      for (var i = 0; i < 4; i++) {
-        limiter.recordFailure();
         expect(limiter.isLocked, isFalse);
-      }
-      expect(limiter.attemptsRemaining, 1);
+        expect(limiter.attemptsRemaining, 5);
 
-      limiter.recordFailure();
-      expect(limiter.isLocked, isTrue);
-      expect(limiter.remainingSeconds, 30);
+        for (var i = 0; i < 4; i++) {
+          limiter.recordFailure();
+          expect(limiter.isLocked, isFalse);
+        }
+        expect(limiter.attemptsRemaining, 1);
 
-      now = now.add(const Duration(seconds: 15));
-      expect(limiter.isLocked, isTrue);
-      expect(limiter.remainingSeconds, 15);
+        limiter.recordFailure();
+        expect(limiter.isLocked, isTrue);
+        expect(limiter.remainingSeconds, 30);
 
-      now = now.add(const Duration(seconds: 16));
-      expect(limiter.isLocked, isFalse);
-      expect(limiter.attemptsRemaining, 5);
+        now = now.add(const Duration(seconds: 15));
+        expect(limiter.isLocked, isTrue);
+        expect(limiter.remainingSeconds, 15);
 
-      limiter.recordFailure();
-      limiter.reset();
-      expect(limiter.attemptsRemaining, 5);
-    });
+        now = now.add(const Duration(seconds: 16));
+        expect(limiter.isLocked, isFalse);
+        expect(limiter.attemptsRemaining, 5);
+
+        limiter.recordFailure();
+        limiter.reset();
+        expect(limiter.attemptsRemaining, 5);
+      },
+    );
   });
 }

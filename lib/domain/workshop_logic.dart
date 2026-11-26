@@ -241,7 +241,8 @@ class WorkshopLogic {
       throw const ConflictException('Baris item tidak ditemukan.');
     }
     final removed = order.items[lineIndex];
-    final nextItems = List<OrderLineItem>.from(order.items)..removeAt(lineIndex);
+    final nextItems = List<OrderLineItem>.from(order.items)
+      ..removeAt(lineIndex);
 
     final nextTotal = nextItems.fold<int>(0, (sum, i) => sum + i.subtotalIdr);
     if (order.paidIdr > nextTotal) {
@@ -252,8 +253,9 @@ class WorkshopLogic {
 
     final updatedCatalog = List<CatalogItem>.from(snapshot.catalog);
     if (removed.kindSnapshot == CatalogKind.sparepart) {
-      final catIndex =
-          updatedCatalog.indexWhere((c) => c.id == removed.catalogItemId);
+      final catIndex = updatedCatalog.indexWhere(
+        (c) => c.id == removed.catalogItemId,
+      );
       if (catIndex >= 0) {
         final cur = updatedCatalog[catIndex];
         updatedCatalog[catIndex] = cur.copyWith(
@@ -263,10 +265,7 @@ class WorkshopLogic {
     }
 
     final updatedOrders = List<ServiceOrder>.from(snapshot.orders);
-    updatedOrders[orderIndex] = order.copyWith(
-      items: nextItems,
-      updatedAt: ts,
-    );
+    updatedOrders[orderIndex] = order.copyWith(items: nextItems, updatedAt: ts);
 
     return snapshot.copyWith(catalog: updatedCatalog, orders: updatedOrders);
   }
@@ -290,8 +289,9 @@ class WorkshopLogic {
       // Refund all consumed spareparts atomically back to catalog stock.
       for (final line in order.items) {
         if (line.kindSnapshot == CatalogKind.sparepart) {
-          final catIndex =
-              updatedCatalog.indexWhere((c) => c.id == line.catalogItemId);
+          final catIndex = updatedCatalog.indexWhere(
+            (c) => c.id == line.catalogItemId,
+          );
           if (catIndex >= 0) {
             final cur = updatedCatalog[catIndex];
             updatedCatalog[catIndex] = cur.copyWith(
@@ -307,7 +307,8 @@ class WorkshopLogic {
     DateTime? completedAt = order.completedAt;
     var clearCompletion = false;
 
-    if (nextStatus == OrderStatus.selesai || nextStatus == OrderStatus.diambil) {
+    if (nextStatus == OrderStatus.selesai ||
+        nextStatus == OrderStatus.diambil) {
       completedAt ??= ts;
       nextServiceKm = order.odometerKm + snapshot.settings.defaultNextServiceKm;
       nextServiceDate = ts.add(
@@ -514,9 +515,7 @@ class WorkshopLogic {
     WorkshopSnapshot snapshot, {
     DateTime? forDate,
   }) {
-    final byMethod = {
-      for (final m in PaymentMethod.values) m: 0,
-    };
+    final byMethod = {for (final m in PaymentMethod.values) m: 0};
     var totalRevenue = 0;
     var receivables = 0;
     var unpaidCount = 0;
@@ -560,7 +559,9 @@ class WorkshopLogic {
 class WhatsAppReceiptFormatter {
   static String format(ServiceOrder order, WorkshopSettings settings) {
     final buf = StringBuffer();
-    final shopName = WorkshopValidators.sanitizeReceiptText(settings.workshopName);
+    final shopName = WorkshopValidators.sanitizeReceiptText(
+      settings.workshopName,
+    );
     final plate = WorkshopValidators.sanitizeReceiptText(order.plateNumber);
     final model = WorkshopValidators.sanitizeReceiptText(order.vehicleModel);
     final cust = WorkshopValidators.sanitizeReceiptText(order.customerName);
@@ -593,11 +594,10 @@ class WhatsAppReceiptFormatter {
     }
 
     final targetKm =
-        order.nextServiceKm ?? (order.odometerKm + settings.defaultNextServiceKm);
+        order.nextServiceKm ??
+        (order.odometerKm + settings.defaultNextServiceKm);
     buf.writeln('');
-    buf.write(
-      'Pengingat Servis Berikutnya: *${formatNumber(targetKm)} km*',
-    );
+    buf.write('Pengingat Servis Berikutnya: *${formatNumber(targetKm)} km*');
     if (order.nextServiceDate != null) {
       buf.write(' atau tanggal ${formatDateDdMmYyyy(order.nextServiceDate!)}');
     }

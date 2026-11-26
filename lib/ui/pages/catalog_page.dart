@@ -56,10 +56,8 @@ class _CatalogPageState extends State<CatalogPage> {
   Future<void> _showRestockDialog(CatalogItem item) async {
     final saved = await showDialog<bool>(
       context: context,
-      builder: (ctx) => _RestockDialog(
-        controller: widget.controller,
-        item: item,
-      ),
+      builder: (ctx) =>
+          _RestockDialog(controller: widget.controller, item: item),
     );
     if (saved == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -71,10 +69,8 @@ class _CatalogPageState extends State<CatalogPage> {
   Future<void> _showCatalogItemDialog({CatalogItem? existing}) async {
     final saved = await showDialog<bool>(
       context: context,
-      builder: (ctx) => _CatalogItemDialog(
-        controller: widget.controller,
-        existing: existing,
-      ),
+      builder: (ctx) =>
+          _CatalogItemDialog(controller: widget.controller, existing: existing),
     );
     if (saved == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -167,8 +163,9 @@ class _CatalogPageState extends State<CatalogPage> {
                 subtitle: _filter == _CatalogFilter.menipis
                     ? 'Semua sparepart saat ini berada pada batas stok aman.'
                     : 'Tidak ada item untuk filter ${_filter.label.toLowerCase()}.',
-                actionLabel:
-                    _filter != _CatalogFilter.semua ? 'Tampilkan Semua' : null,
+                actionLabel: _filter != _CatalogFilter.semua
+                    ? 'Tampilkan Semua'
+                    : null,
                 onAction: _filter != _CatalogFilter.semua
                     ? () => setState(() => _filter = _CatalogFilter.semua)
                     : null,
@@ -220,44 +217,62 @@ class _AdminStatusBanner extends StatelessWidget {
         color: bg,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isUnlocked ? colors.successFg.withValues(alpha: 0.35) : colors.border,
+          color: isUnlocked
+              ? colors.successFg.withValues(alpha: 0.35)
+              : colors.border,
           width: 1.2,
         ),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 10,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Icon(
-            isUnlocked ? Icons.lock_open_rounded : Icons.lock_outline_rounded,
-            color: fg,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isUnlocked ? 'Mode Admin Terbuka' : 'Mode Admin Terkunci',
-                  style: textTheme.titleSmall?.copyWith(
-                    color: fg,
-                    fontWeight: FontWeight.w700,
-                  ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                isUnlocked
+                    ? Icons.lock_open_rounded
+                    : Icons.lock_outline_rounded,
+                color: fg,
+              ),
+              const SizedBox(width: 12),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        isUnlocked
+                            ? 'Mode Admin Terbuka'
+                            : 'Mode Admin Terkunci',
+                        style: textTheme.titleSmall?.copyWith(
+                          color: fg,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      isUnlocked
+                          ? 'Restock sparepart, tambah item, dan edit katalog aktif.'
+                          : 'Masukkan PIN admin untuk restock atau mengubah katalog.',
+                      style: textTheme.bodySmall?.copyWith(color: fg),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  isUnlocked
-                      ? 'Restock sparepart, tambah item, dan edit katalog aktif.'
-                      : 'Masukkan PIN admin untuk restock atau mengubah katalog.',
-                  style: textTheme.bodySmall?.copyWith(
-                    color: fg,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
           OutlinedButton(
             onPressed: isUnlocked ? onLock : onUnlock,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: fg,
+              side: BorderSide(color: fg, width: 1.4),
+            ),
             child: Text(isUnlocked ? 'Kunci' : 'Buka Admin'),
           ),
         ],
@@ -348,7 +363,8 @@ class _CatalogItemCard extends StatelessWidget {
         icon: Icons.build_outlined,
       );
     }
-    final qtyText = '${formatNumber(item.stockQty)}/${formatNumber(item.minStock)}';
+    final qtyText =
+        '${formatNumber(item.stockQty)}/${formatNumber(item.minStock)}';
     if (item.isLowStock) {
       return StatusPill(
         label: 'MENIPIS $qtyText',
@@ -430,17 +446,27 @@ class _CatalogItemCard extends StatelessWidget {
                   runSpacing: 8,
                   children: [
                     if (onRestock != null)
-                      OutlinedButton.icon(
-                        key: Key('restock_${item.sku}'),
-                        onPressed: onRestock,
-                        icon: const Icon(Icons.add_box_outlined, size: 18),
-                        label: const Text('+ Restock'),
+                      Semantics(
+                        button: true,
+                        label: 'Restock ${item.name}',
+                        excludeSemantics: true,
+                        child: OutlinedButton.icon(
+                          key: Key('restock_${item.sku}'),
+                          onPressed: onRestock,
+                          icon: const Icon(Icons.add_box_outlined, size: 18),
+                          label: const Text('+ Restock'),
+                        ),
                       ),
-                    OutlinedButton.icon(
-                      key: Key('edit_${item.sku}'),
-                      onPressed: onEdit,
-                      icon: const Icon(Icons.edit_outlined, size: 18),
-                      label: const Text('Edit'),
+                    Semantics(
+                      button: true,
+                      label: 'Edit ${item.name}',
+                      excludeSemantics: true,
+                      child: OutlinedButton.icon(
+                        key: Key('edit_${item.sku}'),
+                        onPressed: onEdit,
+                        icon: const Icon(Icons.edit_outlined, size: 18),
+                        label: const Text('Edit'),
+                      ),
                     ),
                   ],
                 ),
@@ -454,10 +480,7 @@ class _CatalogItemCard extends StatelessWidget {
 }
 
 class _RestockDialog extends StatefulWidget {
-  const _RestockDialog({
-    required this.controller,
-    required this.item,
-  });
+  const _RestockDialog({required this.controller, required this.item});
 
   final WorkshopController controller;
   final CatalogItem item;
@@ -528,13 +551,17 @@ class _RestockDialogState extends State<_RestockDialog> {
               children: [
                 Text(
                   widget.item.name,
-                  style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                  style: textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'SKU ${widget.item.sku} • Stok saat ini: ${formatNumber(widget.item.stockQty)} ${widget.item.unit} (min ${formatNumber(widget.item.minStock)})',
                   style: context.tabularText(
-                    textTheme.bodySmall?.copyWith(color: colors.mutedForeground),
+                    textTheme.bodySmall?.copyWith(
+                      color: colors.mutedForeground,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -546,9 +573,9 @@ class _RestockDialogState extends State<_RestockDialog> {
                       onPressed: _submitting
                           ? null
                           : () => setState(() {
-                                _deltaController.text = '$preset';
-                                _errorText = null;
-                              }),
+                              _deltaController.text = '$preset';
+                              _errorText = null;
+                            }),
                       child: Text('+$preset'),
                     );
                   }).toList(),
@@ -556,7 +583,9 @@ class _RestockDialogState extends State<_RestockDialog> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _deltaController,
-                  keyboardType: const TextInputType.numberWithOptions(signed: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    signed: true,
+                  ),
                   inputFormatters: [
                     FilteringTextInputFormatter.allow(RegExp(r'^-?[0-9]*$')),
                   ],
@@ -582,7 +611,9 @@ class _RestockDialogState extends State<_RestockDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: _submitting ? null : () => Navigator.of(context).pop(false),
+          onPressed: _submitting
+              ? null
+              : () => Navigator.of(context).pop(false),
           child: const Text('Batal'),
         ),
         FilledButton(
@@ -595,10 +626,7 @@ class _RestockDialogState extends State<_RestockDialog> {
 }
 
 class _CatalogItemDialog extends StatefulWidget {
-  const _CatalogItemDialog({
-    required this.controller,
-    this.existing,
-  });
+  const _CatalogItemDialog({required this.controller, this.existing});
 
   final WorkshopController controller;
   final CatalogItem? existing;
@@ -656,10 +684,12 @@ class _CatalogItemDialogState extends State<_CatalogItemDialog> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     final price = int.tryParse(_priceCtrl.text.trim());
-    final stock =
-        _kind == CatalogKind.jasa ? 0 : int.tryParse(_stockCtrl.text.trim());
-    final minStock =
-        _kind == CatalogKind.jasa ? 0 : int.tryParse(_minStockCtrl.text.trim());
+    final stock = _kind == CatalogKind.jasa
+        ? 0
+        : int.tryParse(_stockCtrl.text.trim());
+    final minStock = _kind == CatalogKind.jasa
+        ? 0
+        : int.tryParse(_minStockCtrl.text.trim());
 
     if (price == null || stock == null || minStock == null) {
       setState(() => _errorText = 'Periksa kembali angka harga dan stok.');
@@ -721,18 +751,15 @@ class _CatalogItemDialogState extends State<_CatalogItemDialog> {
                       value: CatalogKind.sparepart,
                       label: Text('Sparepart'),
                     ),
-                    ButtonSegment(
-                      value: CatalogKind.jasa,
-                      label: Text('Jasa'),
-                    ),
+                    ButtonSegment(value: CatalogKind.jasa, label: Text('Jasa')),
                   ],
                   selected: {_kind},
                   onSelectionChanged: _submitting
                       ? null
                       : (sel) => setState(() {
-                            _kind = sel.first;
-                            _errorText = null;
-                          }),
+                          _kind = sel.first;
+                          _errorText = null;
+                        }),
                 ),
                 const SizedBox(height: 14),
                 TextFormField(
@@ -796,49 +823,36 @@ class _CatalogItemDialogState extends State<_CatalogItemDialog> {
                 ),
                 if (_kind == CatalogKind.sparepart) ...[
                   const SizedBox(height: 12),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: TextFormField(
-                          controller: _stockCtrl,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                          ],
-                          decoration: const InputDecoration(
-                            labelText: 'Stok Saat Ini',
-                          ),
-                          validator: (v) {
-                            final n = int.tryParse((v ?? '').trim());
-                            if (n == null || n < 0) {
-                              return 'Stok >= 0';
-                            }
-                            return null;
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextFormField(
-                          controller: _minStockCtrl,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                          ],
-                          decoration: const InputDecoration(
-                            labelText: 'Minimum Stok',
-                          ),
-                          validator: (v) {
-                            final n = int.tryParse((v ?? '').trim());
-                            if (n == null || n < 0) {
-                              return 'Min >= 0';
-                            }
-                            return null;
-                          },
-                        ),
-                      ),
-                    ],
+                  TextFormField(
+                    controller: _stockCtrl,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: const InputDecoration(
+                      labelText: 'Stok Saat Ini',
+                    ),
+                    validator: (v) {
+                      final n = int.tryParse((v ?? '').trim());
+                      if (n == null || n < 0) {
+                        return 'Stok >= 0';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _minStockCtrl,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: const InputDecoration(
+                      labelText: 'Minimum Stok',
+                    ),
+                    validator: (v) {
+                      final n = int.tryParse((v ?? '').trim());
+                      if (n == null || n < 0) {
+                        return 'Min >= 0';
+                      }
+                      return null;
+                    },
                   ),
                 ],
                 if (isEdit) ...[
@@ -864,7 +878,9 @@ class _CatalogItemDialogState extends State<_CatalogItemDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: _submitting ? null : () => Navigator.of(context).pop(false),
+          onPressed: _submitting
+              ? null
+              : () => Navigator.of(context).pop(false),
           child: const Text('Batal'),
         ),
         FilledButton(

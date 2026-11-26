@@ -34,7 +34,9 @@ class _QueuePageState extends State<QueuePage> {
   @override
   void initState() {
     super.initState();
-    _searchController = TextEditingController(text: widget.controller.searchQuery);
+    _searchController = TextEditingController(
+      text: widget.controller.searchQuery,
+    );
   }
 
   @override
@@ -79,8 +81,9 @@ class _QueuePageState extends State<QueuePage> {
               onChanged: widget.controller.setSearchQuery,
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
+                labelText: 'Cari antrean servis',
                 prefixIcon: const Icon(Icons.search_rounded),
-                hintText: 'Cari plat nomor, kode WO, pelanggan, atau motor',
+                hintText: 'Plat nomor, kode WO, pelanggan, atau motor',
                 suffixIcon: hasQuery
                     ? IconButton(
                         key: const Key('queue_search_clear'),
@@ -251,69 +254,75 @@ class _KpiTile extends StatelessWidget {
         ),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Semantics(
-        button: true,
-        selected: isSelected,
-        label: '${status.label}: ${formatNumber(count)} motor',
-        child: InkWell(
-          onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        color: fg,
-                        shape: BoxShape.circle,
+      child: MergeSemantics(
+        child: Semantics(
+          button: true,
+          selected: isSelected,
+          label: '${status.label}: ${formatNumber(count)} motor',
+          child: InkWell(
+            onTap: onTap,
+            child: ExcludeSemantics(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 10,
+                            height: 10,
+                            decoration: BoxDecoration(
+                              color: fg,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              status.label,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: isSelected ? fg : colors.mutedForeground,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        status.label,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: isSelected ? fg : colors.mutedForeground,
-                          fontWeight: FontWeight.w700,
+                      const SizedBox(height: 6),
+                      Text(
+                        formatNumber(count),
+                        style: context.tabularText(
+                          theme.textTheme.headlineSmall?.copyWith(
+                            color: isSelected
+                                ? fg
+                                : theme.colorScheme.onSurface,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  formatNumber(count),
-                  style: context.tabularText(
-                    theme.textTheme.headlineSmall?.copyWith(
-                      color: isSelected ? fg : theme.colorScheme.onSurface,
-                      fontWeight: FontWeight.w800,
-                    ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         ),
-      ),
       ),
     );
   }
 }
 
 class _OrderQueueCard extends StatelessWidget {
-  const _OrderQueueCard({
-    required this.order,
-    required this.onTap,
-  });
+  const _OrderQueueCard({required this.order, required this.onTap});
 
   final ServiceOrder order;
   final VoidCallback onTap;
@@ -326,155 +335,159 @@ class _OrderQueueCard extends StatelessWidget {
     return Card(
       key: ValueKey(order.id),
       clipBehavior: Clip.antiAlias,
-      child: Semantics(
-        button: true,
-        label:
-            'Work order ${order.orderCode}, plat ${order.plateNumber}, ${order.vehicleModel}, status ${order.status.label}',
-        child: InkWell(
-          onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          order.plateNumber,
-                          style: context.tabularText(
-                            theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
+      child: MergeSemantics(
+        child: Semantics(
+          button: true,
+          label:
+              'Work order ${order.orderCode}, plat ${order.plateNumber}, ${order.vehicleModel}, status ${order.status.label}',
+          child: InkWell(
+            onTap: onTap,
+            child: ExcludeSemantics(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                order.plateNumber,
+                                style: context.tabularText(
+                                  theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                  monospace: true,
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: colors.surfaceContainer,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  order.orderCode,
+                                  style: context.tabularText(
+                                    theme.textTheme.labelMedium?.copyWith(
+                                      color: colors.mutedForeground,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                    monospace: true,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          StatusPill.fromOrderStatus(context, order.status),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.two_wheeler_rounded,
+                            size: 16,
+                            color: colors.mutedForeground,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              order.vehicleModel,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                            monospace: true,
                           ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: colors.surfaceContainer,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            order.orderCode,
-                            style: context.tabularText(
-                              theme.textTheme.labelMedium?.copyWith(
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.person_outline_rounded,
+                                size: 16,
                                 color: colors.mutedForeground,
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  order.customerName,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: colors.mutedForeground,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.speed_rounded,
+                                size: 16,
+                                color: colors.mutedForeground,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '${formatNumber(order.odometerKm)} km',
+                                style: context.tabularText(
+                                  theme.textTheme.bodySmall?.copyWith(
+                                    color: colors.mutedForeground,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Divider(height: 1, color: colors.border),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            '${formatNumber(order.items.length)} item · ${formatIdr(order.totalIdr)}',
+                            style: context.tabularText(
+                              theme.textTheme.titleSmall?.copyWith(
                                 fontWeight: FontWeight.w700,
                               ),
-                              monospace: true,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                    StatusPill.fromOrderStatus(context, order.status),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.two_wheeler_rounded,
-                      size: 16,
-                      color: colors.mutedForeground,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        order.vehicleModel,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                          _PaymentStatusBadge(order: order),
+                        ],
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 4),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.person_outline_rounded,
-                          size: 16,
-                          color: colors.mutedForeground,
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            order.customerName,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colors.mutedForeground,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.speed_rounded,
-                          size: 16,
-                          color: colors.mutedForeground,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${formatNumber(order.odometerKm)} km',
-                          style: context.tabularText(
-                            theme.textTheme.bodySmall?.copyWith(
-                              color: colors.mutedForeground,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Divider(height: 1, color: colors.border),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      '${formatNumber(order.items.length)} item · ${formatIdr(order.totalIdr)}',
-                      style: context.tabularText(
-                        theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    _PaymentStatusBadge(order: order),
-                  ],
-                ),
-              ],
+              ),
             ),
           ),
         ),
-      ),
       ),
     );
   }

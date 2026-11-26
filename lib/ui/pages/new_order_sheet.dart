@@ -125,7 +125,9 @@ class _NewOrderSheetBodyState extends State<_NewOrderSheetBody> {
     final colors = context.wsColors;
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     final availableItems = widget.controller.snapshot.catalog
-        .where((c) => c.isActive && (c.kind == CatalogKind.jasa || c.stockQty > 0))
+        .where(
+          (c) => c.isActive && (c.kind == CatalogKind.jasa || c.stockQty > 0),
+        )
         .toList();
 
     return SafeArea(
@@ -140,16 +142,20 @@ class _NewOrderSheetBodyState extends State<_NewOrderSheetBody> {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      'Tambah Servis Baru',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        'Tambah Servis Baru',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ),
                   IconButton(
-                    onPressed:
-                        _isSubmitting ? null : () => Navigator.of(context).pop(),
+                    onPressed: _isSubmitting
+                        ? null
+                        : () => Navigator.of(context).pop(),
                     tooltip: 'Tutup',
                     constraints: const BoxConstraints(
                       minWidth: 48,
@@ -245,9 +251,7 @@ class _NewOrderSheetBodyState extends State<_NewOrderSheetBody> {
                 controller: _mechanicController,
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: 'Mekanik',
-                ),
+                decoration: const InputDecoration(labelText: 'Mekanik'),
                 validator: (v) => _requiredText(v, 'Nama mekanik'),
               ),
               const SizedBox(height: 12),
@@ -265,29 +269,55 @@ class _NewOrderSheetBodyState extends State<_NewOrderSheetBody> {
               ),
               if (availableItems.isNotEmpty) ...[
                 const SizedBox(height: 16),
-                Text(
-                  'Item Jasa / Sparepart Awal (Opsional)',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Item Jasa / Sparepart Awal (Opsional)',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    for (final item in availableItems)
-                      FilterChip(
-                        label: Text(
-                          '${item.name} (${formatIdr(item.priceIdr)})',
+                for (final item in availableItems) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Card(
+                      color: _selectedCatalogIds.contains(item.id)
+                          ? colors.infoBg
+                          : theme.colorScheme.surface,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(
+                          color: _selectedCatalogIds.contains(item.id)
+                              ? colors.infoFg
+                              : colors.controlBorder,
+                          width: 1.2,
                         ),
-                        selected: _selectedCatalogIds.contains(item.id),
-                        materialTapTargetSize: MaterialTapTargetSize.padded,
-                        onSelected: _isSubmitting
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: CheckboxListTile(
+                        value: _selectedCatalogIds.contains(item.id),
+                        controlAffinity: ListTileControlAffinity.leading,
+                        title: Text(
+                          item.name,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: Text(
+                          '${item.kind.label} · ${formatIdr(item.priceIdr)}',
+                          style: context.tabularText(
+                            theme.textTheme.bodySmall?.copyWith(
+                              color: colors.mutedForeground,
+                            ),
+                          ),
+                        ),
+                        onChanged: _isSubmitting
                             ? null
                             : (selected) {
                                 setState(() {
-                                  if (selected) {
+                                  if (selected == true) {
                                     _selectedCatalogIds.add(item.id);
                                   } else {
                                     _selectedCatalogIds.remove(item.id);
@@ -295,8 +325,9 @@ class _NewOrderSheetBodyState extends State<_NewOrderSheetBody> {
                                 });
                               },
                       ),
-                  ],
-                ),
+                    ),
+                  ),
+                ],
               ],
               if (_selectedCatalogIds.isNotEmpty) ...[
                 const SizedBox(height: 12),
@@ -309,8 +340,7 @@ class _NewOrderSheetBodyState extends State<_NewOrderSheetBody> {
                   decoration: InputDecoration(
                     labelText: 'DP Awal (Opsional, Rp)',
                     prefixText: 'Rp ',
-                    helperText:
-                        'Kosongkan atau isi 0 jika belum ada uang muka',
+                    helperText: 'Kosongkan atau isi 0 jika belum ada uang muka',
                     helperStyle: theme.textTheme.labelSmall?.copyWith(
                       color: colors.mutedForeground,
                     ),

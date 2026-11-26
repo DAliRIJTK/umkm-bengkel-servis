@@ -39,17 +39,17 @@ class _WorkshopShellState extends State<WorkshopShell> {
     if (widget.controller.isAdminUnlocked) {
       widget.controller.lockAdmin();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Mode Admin dikunci.')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Mode Admin dikunci.')));
       }
       return;
     }
     final unlocked = await showAdminPinDialog(context, widget.controller);
     if (unlocked && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Mode Admin aktif.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Mode Admin aktif.')));
     }
   }
 
@@ -68,17 +68,19 @@ class _WorkshopShellState extends State<WorkshopShell> {
           if (loadError != null) {
             return Scaffold(
               appBar: AppBar(title: const Text('BengkelKu')),
-              body: Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 420),
-                    child: EmptyStateCard(
-                      icon: Icons.error_outline_rounded,
-                      title: 'Data Lokal Tidak Dapat Dibaca',
-                      subtitle: loadError,
-                      actionLabel: 'Reset ke Data Demo',
-                      onAction: widget.controller.resetToDemoSeed,
+              body: SafeArea(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(20),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 420),
+                      child: EmptyStateCard(
+                        icon: Icons.error_outline_rounded,
+                        title: 'Data Lokal Tidak Dapat Dibaca',
+                        subtitle: loadError,
+                        actionLabel: 'Reset ke Data Demo',
+                        onAction: widget.controller.resetToDemoSeed,
+                      ),
                     ),
                   ),
                 ),
@@ -97,14 +99,11 @@ class _WorkshopShellState extends State<WorkshopShell> {
 
         final body = switch (_selectedIndex) {
           0 => QueuePage(
-              controller: widget.controller,
-              onCreateOrderTap: _openCreateOrder,
-              onSelectOrder: (order) => showOrderDetailSheet(
-                context,
-                widget.controller,
-                order.id,
-              ),
-            ),
+            controller: widget.controller,
+            onCreateOrderTap: _openCreateOrder,
+            onSelectOrder: (order) =>
+                showOrderDetailSheet(context, widget.controller, order.id),
+          ),
           1 => CatalogPage(controller: widget.controller),
           2 => CashRecapPage(controller: widget.controller),
           _ => SettingsPage(controller: widget.controller),
@@ -117,15 +116,27 @@ class _WorkshopShellState extends State<WorkshopShell> {
             label: 'Antrean',
           ),
           NavigationDestination(
-            icon: Badge(
-              isLabelVisible: lowCount > 0,
-              label: Text('$lowCount'),
-              child: const Icon(Icons.inventory_2_outlined),
+            icon: Semantics(
+              label: lowCount > 0
+                  ? 'Sparepart, $lowCount stok menipis'
+                  : 'Sparepart',
+              excludeSemantics: true,
+              child: Badge(
+                isLabelVisible: lowCount > 0,
+                label: Text('$lowCount'),
+                child: const Icon(Icons.inventory_2_outlined),
+              ),
             ),
-            selectedIcon: Badge(
-              isLabelVisible: lowCount > 0,
-              label: Text('$lowCount'),
-              child: const Icon(Icons.inventory_2_rounded),
+            selectedIcon: Semantics(
+              label: lowCount > 0
+                  ? 'Sparepart, $lowCount stok menipis'
+                  : 'Sparepart',
+              excludeSemantics: true,
+              child: Badge(
+                isLabelVisible: lowCount > 0,
+                label: Text('$lowCount'),
+                child: const Icon(Icons.inventory_2_rounded),
+              ),
             ),
             label: 'Sparepart',
           ),
@@ -153,49 +164,57 @@ class _WorkshopShellState extends State<WorkshopShell> {
                 actions: [
                   IconButton(
                     key: const Key('theme_toggle_btn'),
-                    tooltip: isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap',
+                    tooltip: isDark
+                        ? 'Ganti ke Mode Terang'
+                        : 'Ganti ke Mode Gelap',
                     onPressed: () => _toggleLightDark(context),
                     icon: Icon(
-                      isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                      isDark
+                          ? Icons.light_mode_outlined
+                          : Icons.dark_mode_outlined,
                     ),
                   ),
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
-                    child: Semantics(
-                      button: true,
-                      label: widget.controller.isAdminUnlocked
-                          ? 'Mode Admin aktif, ketuk untuk mengunci'
-                          : 'Mode Admin terkunci, ketuk untuk membuka dengan PIN',
-                      child: Builder(
-                        builder: (btnCtx) {
-                          final appBarFg =
-                              Theme.of(btnCtx).appBarTheme.foregroundColor ??
-                                  Theme.of(btnCtx).colorScheme.onPrimary;
-                          return TextButton.icon(
-                            key: const Key('appbar_admin_btn'),
-                            onPressed: _toggleAdminSession,
-                            style: TextButton.styleFrom(
-                              foregroundColor: appBarFg,
-                              backgroundColor: widget.controller.isAdminUnlocked
-                                  ? colors.successFg.withValues(alpha: 0.25)
-                                  : appBarFg.withValues(alpha: 0.14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(999),
+                    child: MergeSemantics(
+                      child: Semantics(
+                        label: widget.controller.isAdminUnlocked
+                            ? 'Mode Admin aktif, ketuk untuk mengunci'
+                            : 'Mode Admin terkunci, ketuk untuk membuka dengan PIN',
+                        child: Builder(
+                          builder: (btnCtx) {
+                            final appBarFg =
+                                Theme.of(btnCtx).appBarTheme.foregroundColor ??
+                                Theme.of(btnCtx).colorScheme.onPrimary;
+                            return TextButton.icon(
+                              key: const Key('appbar_admin_btn'),
+                              onPressed: _toggleAdminSession,
+                              style: TextButton.styleFrom(
+                                foregroundColor: appBarFg,
+                                backgroundColor:
+                                    widget.controller.isAdminUnlocked
+                                    ? colors.successFg.withValues(alpha: 0.25)
+                                    : appBarFg.withValues(alpha: 0.14),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
                               ),
-                            ),
-                            icon: Icon(
-                              widget.controller.isAdminUnlocked
-                                  ? Icons.lock_open_rounded
-                                  : Icons.lock_outline_rounded,
-                              size: 18,
-                            ),
-                            label: Text(
-                              widget.controller.isAdminUnlocked
-                                  ? 'Admin'
-                                  : 'Kunci',
-                            ),
-                          );
-                        },
+                              icon: Icon(
+                                widget.controller.isAdminUnlocked
+                                    ? Icons.lock_open_rounded
+                                    : Icons.lock_outline_rounded,
+                                size: 18,
+                              ),
+                              label: ExcludeSemantics(
+                                child: Text(
+                                  widget.controller.isAdminUnlocked
+                                      ? 'Admin'
+                                      : 'Kunci',
+                                ),
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ),
@@ -217,21 +236,41 @@ class _WorkshopShellState extends State<WorkshopShell> {
                                 label: Text('Antrean'),
                               ),
                               NavigationRailDestination(
-                                icon: Badge(
-                                  isLabelVisible: lowCount > 0,
-                                  label: Text('$lowCount'),
-                                  child: const Icon(Icons.inventory_2_outlined),
+                                icon: Semantics(
+                                  label: lowCount > 0
+                                      ? 'Sparepart, $lowCount stok menipis'
+                                      : 'Sparepart',
+                                  excludeSemantics: true,
+                                  child: Badge(
+                                    isLabelVisible: lowCount > 0,
+                                    label: Text('$lowCount'),
+                                    child: const Icon(
+                                      Icons.inventory_2_outlined,
+                                    ),
+                                  ),
                                 ),
-                                selectedIcon: Badge(
-                                  isLabelVisible: lowCount > 0,
-                                  label: Text('$lowCount'),
-                                  child: const Icon(Icons.inventory_2_rounded),
+                                selectedIcon: Semantics(
+                                  label: lowCount > 0
+                                      ? 'Sparepart, $lowCount stok menipis'
+                                      : 'Sparepart',
+                                  excludeSemantics: true,
+                                  child: Badge(
+                                    isLabelVisible: lowCount > 0,
+                                    label: Text('$lowCount'),
+                                    child: const Icon(
+                                      Icons.inventory_2_rounded,
+                                    ),
+                                  ),
                                 ),
                                 label: const Text('Sparepart'),
                               ),
                               const NavigationRailDestination(
-                                icon: Icon(Icons.account_balance_wallet_outlined),
-                                selectedIcon: Icon(Icons.account_balance_wallet_rounded),
+                                icon: Icon(
+                                  Icons.account_balance_wallet_outlined,
+                                ),
+                                selectedIcon: Icon(
+                                  Icons.account_balance_wallet_rounded,
+                                ),
                                 label: Text('Kas & Admin'),
                               ),
                               const NavigationRailDestination(

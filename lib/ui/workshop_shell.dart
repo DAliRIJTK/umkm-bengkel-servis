@@ -7,6 +7,7 @@ import 'package:umkm_app/ui/pages/order_detail_sheet.dart';
 import 'package:umkm_app/ui/pages/queue_page.dart';
 import 'package:umkm_app/ui/pages/settings_page.dart';
 import 'package:umkm_app/ui/widgets/pin_dialog.dart';
+import 'package:umkm_app/ui/widgets/workshop_badges.dart';
 import 'package:umkm_app/ui/workshop_theme.dart';
 
 class WorkshopShell extends StatefulWidget {
@@ -63,6 +64,27 @@ class _WorkshopShellState extends State<WorkshopShell> {
       listenable: widget.controller,
       builder: (context, _) {
         if (!widget.controller.isReady) {
+          final loadError = widget.controller.loadError;
+          if (loadError != null) {
+            return Scaffold(
+              appBar: AppBar(title: const Text('BengkelKu')),
+              body: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: EmptyStateCard(
+                      icon: Icons.error_outline_rounded,
+                      title: 'Data Lokal Tidak Dapat Dibaca',
+                      subtitle: loadError,
+                      actionLabel: 'Reset ke Data Demo',
+                      onAction: widget.controller.resetToDemoSeed,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
           );

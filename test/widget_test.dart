@@ -56,6 +56,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('D 6190 VXZ'), findsOneWidget);
     expect(find.text('B 4821 KLM'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('queue_search_clear')));
+    await tester.pumpAndSettle();
+    expect(find.text('B 4821 KLM'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

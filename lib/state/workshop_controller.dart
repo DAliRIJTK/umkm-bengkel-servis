@@ -22,12 +22,14 @@ class WorkshopController extends ChangeNotifier {
   WorkshopSnapshot? _snapshot;
   Future<void> _pending = Future<void>.value();
   bool _isLoading = true;
+  String? _loadError;
   bool _isAdminUnlocked = false;
   ThemeMode _themeMode = ThemeMode.light;
   OrderStatus? _statusFilter;
   String _searchQuery = '';
 
   bool get isLoading => _isLoading;
+  String? get loadError => _loadError;
   bool get isReady => _snapshot != null;
   bool get isAdminUnlocked => _isAdminUnlocked;
   ThemeMode get themeMode => _themeMode;
@@ -75,17 +77,39 @@ class WorkshopController extends ChangeNotifier {
   Future<void> init() {
     return _enqueue(() async {
       _isLoading = true;
+      _loadError = null;
       notifyListeners();
-      final existing = await _store.load();
-      if (existing != null) {
-        _snapshot = existing;
-      } else {
+      try {
+        final existing = await _store.load();
+        if (existing != null) {
+          _snapshot = existing;
+        } else {
+          final seeded = WorkshopSeed.createInitialSnapshot(now: _clock());
+          await _store.save(seeded);
+          _snapshot = seeded;
+        }
+      } on Object catch (e) {
+        _loadError = 'Gagal membaca data lokal: $e';
+      } finally {
+        _isLoading = false;
+        notifyListeners();
+      }
+    });
+  }
+
+  Future<void> resetToDemoSeed() {
+    return _enqueue(() async {
+      _isLoading = true;
+      _loadError = null;
+      notifyListeners();
+      try {
         final seeded = WorkshopSeed.createInitialSnapshot(now: _clock());
         await _store.save(seeded);
         _snapshot = seeded;
+      } finally {
+        _isLoading = false;
+        notifyListeners();
       }
-      _isLoading = false;
-      notifyListeners();
     });
   }
 

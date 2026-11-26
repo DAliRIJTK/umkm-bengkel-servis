@@ -5,7 +5,7 @@ import 'package:umkm_app/state/workshop_controller.dart';
 import 'package:umkm_app/ui/widgets/workshop_badges.dart';
 import 'package:umkm_app/ui/workshop_theme.dart';
 
-class QueuePage extends StatelessWidget {
+class QueuePage extends StatefulWidget {
   const QueuePage({
     super.key,
     required this.controller,
@@ -25,24 +25,52 @@ class QueuePage extends StatelessWidget {
   ];
 
   @override
+  State<QueuePage> createState() => _QueuePageState();
+}
+
+class _QueuePageState extends State<QueuePage> {
+  late final TextEditingController _searchController;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController = TextEditingController(text: widget.controller.searchQuery);
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _clearFilters() {
+    _searchController.clear();
+    widget.controller.setSearchQuery('');
+    widget.controller.setStatusFilter(null);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: controller,
+      listenable: widget.controller,
       builder: (context, _) {
-        final counts = controller.queueCounts;
-        final orders = controller.filteredOrders;
-        final activeFilter = controller.statusFilter;
-        final hasQuery = controller.searchQuery.trim().isNotEmpty;
+        final counts = widget.controller.queueCounts;
+        final orders = widget.controller.filteredOrders;
+        final activeFilter = widget.controller.statusFilter;
+        final hasQuery = widget.controller.searchQuery.trim().isNotEmpty;
+        if (!hasQuery && _searchController.text.isNotEmpty) {
+          _searchController.clear();
+        }
 
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
           children: [
             _KpiGrid(
-              statuses: _kpiStatuses,
+              statuses: QueuePage._kpiStatuses,
               counts: counts,
               selectedStatus: activeFilter,
               onToggleStatus: (status) {
-                controller.setStatusFilter(
+                widget.controller.setStatusFilter(
                   activeFilter == status ? null : status,
                 );
               },
@@ -50,11 +78,27 @@ class QueuePage extends StatelessWidget {
             const SizedBox(height: 16),
             TextField(
               key: const Key('queue_search_field'),
-              onChanged: controller.setSearchQuery,
+              controller: _searchController,
+              onChanged: widget.controller.setSearchQuery,
               textInputAction: TextInputAction.search,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search_rounded),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search_rounded),
                 hintText: 'Cari plat nomor, kode WO, pelanggan, atau motor',
+                suffixIcon: hasQuery
+                    ? IconButton(
+                        key: const Key('queue_search_clear'),
+                        tooltip: 'Hapus pencarian',
+                        constraints: const BoxConstraints(
+                          minWidth: 48,
+                          minHeight: 48,
+                        ),
+                        onPressed: () {
+                          _searchController.clear();
+                          widget.controller.setSearchQuery('');
+                        },
+                        icon: const Icon(Icons.close_rounded),
+                      )
+                    : null,
               ),
             ),
             const SizedBox(height: 12),
@@ -66,7 +110,7 @@ class QueuePage extends StatelessWidget {
                   label: const Text('Semua'),
                   selected: activeFilter == null,
                   materialTapTargetSize: MaterialTapTargetSize.padded,
-                  onSelected: (_) => controller.setStatusFilter(null),
+                  onSelected: (_) => widget.controller.setStatusFilter(null),
                 ),
                 for (final status in OrderStatus.values)
                   ChoiceChip(
@@ -74,7 +118,7 @@ class QueuePage extends StatelessWidget {
                     selected: activeFilter == status,
                     materialTapTargetSize: MaterialTapTargetSize.padded,
                     onSelected: (_) {
-                      controller.setStatusFilter(
+                      widget.controller.setStatusFilter(
                         activeFilter == status ? null : status,
                       );
                     },
@@ -91,18 +135,18 @@ class QueuePage extends StatelessWidget {
                 subtitle: (activeFilter != null || hasQuery)
                     ? 'Ubah filter status atau kata kunci pencarian untuk melihat order lain.'
                     : 'Catat motor yang baru masuk agar mekanik dan kasir langsung terpantau.',
-                actionLabel: activeFilter != null
-                    ? 'Tampilkan Semua Status'
-                    : (hasQuery ? null : 'Tambah Servis Baru'),
-                onAction: activeFilter != null
-                    ? () => controller.setStatusFilter(null)
-                    : (hasQuery ? null : onCreateOrderTap),
+                actionLabel: (activeFilter != null || hasQuery)
+                    ? 'Reset Pencarian & Filter'
+                    : 'Tambah Servis Baru',
+                onAction: (activeFilter != null || hasQuery)
+                    ? _clearFilters
+                    : widget.onCreateOrderTap,
               )
             else
               for (var i = 0; i < orders.length; i++) ...[
                 _OrderQueueCard(
                   order: orders[i],
-                  onTap: () => onSelectOrder(orders[i]),
+                  onTap: () => widget.onSelectOrder(orders[i]),
                 ),
                 if (i < orders.length - 1) const SizedBox(height: 12),
               ],

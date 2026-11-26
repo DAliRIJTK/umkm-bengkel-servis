@@ -6,13 +6,28 @@ import 'package:umkm_app/state/workshop_controller.dart';
 import 'package:umkm_app/ui/workshop_shell.dart';
 import 'package:umkm_app/ui/workshop_theme.dart';
 
-void main() {
-  WidgetsFlutterBinding.ensureInitialized();
-  final stateFile = File(
+File _resolveIsolatedStateFile() {
+  final localAppData = Platform.environment['LOCALAPPDATA'];
+  if (localAppData != null && localAppData.isNotEmpty) {
+    return File(
+      '$localAppData${Platform.pathSeparator}BengkelKu${Platform.pathSeparator}workshop_state.json',
+    );
+  }
+  final home = Platform.environment['HOME'];
+  if (home != null && home.isNotEmpty) {
+    return File(
+      '$home${Platform.pathSeparator}.bengkelku${Platform.pathSeparator}workshop_state.json',
+    );
+  }
+  return File(
     '${Directory.systemTemp.path}${Platform.pathSeparator}bengkelku_workshop_state.json',
   );
+}
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   final controller = WorkshopController(
-    store: JsonFileWorkshopStore(stateFile),
+    store: JsonFileWorkshopStore(_resolveIsolatedStateFile()),
   );
   controller.init();
   runApp(BengkelKuApp(controller: controller));

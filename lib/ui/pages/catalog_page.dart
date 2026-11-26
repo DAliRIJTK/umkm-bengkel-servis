@@ -352,8 +352,8 @@ class _CatalogItemCard extends StatelessWidget {
     if (item.isLowStock) {
       return StatusPill(
         label: 'MENIPIS $qtyText',
-        background: colors.warningBg,
-        foreground: colors.warningFg,
+        background: colors.dangerBg,
+        foreground: colors.dangerFg,
         icon: Icons.warning_amber_rounded,
       );
     }
@@ -497,10 +497,15 @@ class _RestockDialogState extends State<_RestockDialog> {
       if (mounted) Navigator.of(context).pop(true);
     } on WorkshopException catch (e) {
       if (mounted) {
-        setState(() {
-          _errorText = e.message;
-          _submitting = false;
-        });
+        setState(() => _errorText = e.message);
+      }
+    } on Object catch (e) {
+      if (mounted) {
+        setState(() => _errorText = 'Gagal menyimpan stok: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _submitting = false);
       }
     }
   }
@@ -681,17 +686,21 @@ class _CatalogItemDialogState extends State<_CatalogItemDialog> {
       if (mounted) Navigator.of(context).pop(true);
     } on WorkshopException catch (e) {
       if (mounted) {
-        setState(() {
-          _errorText = e.message;
-          _submitting = false;
-        });
+        setState(() => _errorText = e.message);
+      }
+    } on Object catch (e) {
+      if (mounted) {
+        setState(() => _errorText = 'Gagal menyimpan item: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _submitting = false);
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.wsColors;
     final isEdit = widget.existing != null;
 
     return AlertDialog(
@@ -846,20 +855,7 @@ class _CatalogItemDialogState extends State<_CatalogItemDialog> {
                 ],
                 if (_errorText != null) ...[
                   const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: colors.dangerBg,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      _errorText!,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: colors.dangerFg,
-                            fontWeight: FontWeight.w600,
-                          ),
-                    ),
-                  ),
+                  InlineErrorBanner(message: _errorText!),
                 ],
               ],
             ),

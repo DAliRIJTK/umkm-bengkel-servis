@@ -254,5 +254,104 @@ void main() {
       expect(controller.loadError, isNull);
       expect(controller.snapshot.orders.length, 5);
     });
+
+    test('Round 2 spec checks: UC-1 initial items + DP, equal minStock boundary, reopen clears completion, daily recap date filter', () {
+      var snap = WorkshopSeed.createInitialSnapshot(now: baseTime);
+      final jasa1 = snap.catalog.firstWhere((c) => c.sku == 'JASA-SRV-RGN');
+      final busi = snap.catalog.firstWhere((c) => c.sku == 'PART-BUS-NGK');
+
+      // UC-1 createOrder with initial items & DP
+      snap = WorkshopLogic.createOrder(
+        snap,
+        plateNumber: 'B 4040 TST',
+        vehicleModel: 'Honda Supra X',
+        customerName: 'Pak Dedi',
+        customerPhone: '081200099988',
+        odometerKm: 15000,
+        complaint: 'Servis berkala',
+        initialItems: [
+          (catalogItemId: jasa1.id, qty: 1),
+          (catalogItemId: busi.id, qty: 2),
+        ],
+        initialDpIdr: 50000,
+        dpMethod: PaymentMethod.qris,
+        now: baseTime,
+      );
+      final created = snap.orders.first;
+      expect(created.totalIdr, 65000 + 48000);
+      expect(created.paidIdr, 50000);
+      expect(created.remainingIdr, 63000);
+      expect(snap.catalog.firstWhere((c) => c.id == busi.id).stockQty, 10);
+
+      // Reopening SELESAI -> DIKERJAKAN clears stale completion/reminder metadata
+      final srv1 = snap.orders.firstWhere((o) => o.orderCode == 'SRV-001');
+      snap = WorkshopLogic.transitionOrderStatus(
+        snap,
+        orderId: srv1.id,
+        nextStatus: OrderStatus.dikerjakan,
+        now: baseTime,
+      );
+      final reopened = snap.orders.firstWhere((o) => o.id == srv1.id);
+      expect(reopened.status, OrderStatus.dikerjakan);
+      expect(reopened.completedAt, isNull);
+      expect(reopened.nextServiceKm, isNull);
+      expect(reopened.nextServiceDate, isNull);
+
+      // DIBATALKAN is terminal and priceIdr <= 0 / stockQty == minStock boundary
+      final srv3 = snap.orders.firstWhere((o) => o.orderCode == 'SRV-003');
+      snap = WorkshopLogic.transitionOrderStatus(
+        snap,
+        orderId: srv3.id,
+        nextStatus: OrderStatus.dibatalkan,
+        now: baseTime,
+      );
+      expect(
+        () => WorkshopLogic.transitionOrderStatus(
+          snap,
+          orderId: srv3.id,
+          nextStatus: OrderStatus.dikerjakan,
+          now: baseTime,
+        ),
+        throwsA(isA<ConflictException>()),
+      );
+      expect(
+        () => WorkshopLogic.upsertCatalogItem(
+          snap,
+          sku: 'PART-ZERO',
+          name: 'Part Nol',
+          kind: CatalogKind.sparepart,
+          unit: 'pcs',
+          priceIdr: 0,
+          stockQty: 5,
+          minStock: 2,
+        ),
+        throwsA(isA<ValidationException>()),
+      );
+
+      // Equal stockQty == minStock triggers low-stock warning
+      snap = WorkshopLogic.upsertCatalogItem(
+        snap,
+        sku: 'PART-EQ-MIN',
+        name: 'Kabel Gas',
+        kind: CatalogKind.sparepart,
+        unit: 'pcs',
+        priceIdr: 35000,
+        stockQty: 3,
+        minStock: 3,
+      );
+      expect(
+        snap.catalog.firstWhere((c) => c.sku == 'PART-EQ-MIN').isLowStock,
+        isTrue,
+      );
+
+      // Daily cash recap date filter isolates payments on baseTime vs next day
+      final todayRecap = WorkshopLogic.computeCashRecap(snap, forDate: baseTime);
+      expect(todayRecap.totalRevenueIdr, 173000); // 50k SRV-001 + 73k SRV-005 + 50k new WO
+      final nextDayRecap = WorkshopLogic.computeCashRecap(
+        snap,
+        forDate: baseTime.add(const Duration(days: 1)),
+      );
+      expect(nextDayRecap.totalRevenueIdr, 0);
+    });
   });
 }

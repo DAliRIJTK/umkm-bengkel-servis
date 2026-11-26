@@ -51,10 +51,15 @@ class _AdminPinDialogState extends State<_AdminPinDialog> {
       }
     } on WorkshopException catch (e) {
       if (mounted) {
-        setState(() {
-          _errorText = e.message;
-          _submitting = false;
-        });
+        setState(() => _errorText = e.message);
+      }
+    } on Object catch (e) {
+      if (mounted) {
+        setState(() => _errorText = 'Gagal memverifikasi PIN: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _submitting = false);
       }
     }
   }

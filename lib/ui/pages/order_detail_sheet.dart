@@ -182,6 +182,7 @@ class _OrderDetailSheetBodyState extends State<_OrderDetailSheetBody> {
                               theme.textTheme.titleLarge?.copyWith(
                                 fontWeight: FontWeight.w800,
                               ),
+                              monospace: true,
                             ),
                           ),
                           Container(
@@ -200,6 +201,7 @@ class _OrderDetailSheetBodyState extends State<_OrderDetailSheetBody> {
                                   color: colors.mutedForeground,
                                   fontWeight: FontWeight.w700,
                                 ),
+                                monospace: true,
                               ),
                             ),
                           ),
@@ -220,7 +222,7 @@ class _OrderDetailSheetBodyState extends State<_OrderDetailSheetBody> {
                 ),
                 const SizedBox(height: 12),
                 if (_errorMessage != null) ...[
-                  _InlineErrorBanner(message: _errorMessage!),
+                  InlineErrorBanner(message: _errorMessage!),
                   const SizedBox(height: 12),
                 ],
                 Card(
@@ -406,6 +408,7 @@ class _OrderDetailSheetBodyState extends State<_OrderDetailSheetBody> {
                       children: [
                         for (var i = 0; i < order.items.length; i++) ...[
                           _OrderLineItemRow(
+                            key: ValueKey(order.items[i].id),
                             item: order.items[i],
                             canDelete: !order.status.isTerminal && !_isBusy,
                             onDelete: () => _runMutation(
@@ -467,7 +470,10 @@ class _OrderDetailSheetBodyState extends State<_OrderDetailSheetBody> {
                           ),
                           const SizedBox(height: 6),
                           for (final payment in order.payments) ...[
-                            _PaymentHistoryRow(payment: payment),
+                            _PaymentHistoryRow(
+                              key: ValueKey(payment.id),
+                              payment: payment,
+                            ),
                             const SizedBox(height: 6),
                           ],
                         ],
@@ -555,15 +561,9 @@ class _OrderDetailSheetBodyState extends State<_OrderDetailSheetBody> {
       parts.add('${formatNumber(km)} km');
     }
     if (date != null) {
-      parts.add(_formatDate(date));
+      parts.add(formatDateDdMmYyyy(date));
     }
     return parts.join(' atau ');
-  }
-
-  String _formatDate(DateTime dt) {
-    final dd = dt.day.toString().padLeft(2, '0');
-    final mm = dt.month.toString().padLeft(2, '0');
-    return '$dd/$mm/${dt.year}';
   }
 }
 
@@ -614,6 +614,7 @@ class _DetailInfoRow extends StatelessWidget {
 
 class _OrderLineItemRow extends StatelessWidget {
   const _OrderLineItemRow({
+    super.key,
     required this.item,
     required this.canDelete,
     required this.onDelete,
@@ -727,7 +728,7 @@ class _MoneyRow extends StatelessWidget {
 }
 
 class _PaymentHistoryRow extends StatelessWidget {
-  const _PaymentHistoryRow({required this.payment});
+  const _PaymentHistoryRow({super.key, required this.payment});
 
   final PaymentEntry payment;
 
@@ -737,7 +738,7 @@ class _PaymentHistoryRow extends StatelessWidget {
     final colors = context.wsColors;
     final d = payment.paidAt;
     final timestamp =
-        '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year} '
+        '${formatDateDdMmYyyy(d)} '
         '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 
     return Row(
@@ -783,46 +784,6 @@ class _PaymentHistoryRow extends StatelessWidget {
   }
 }
 
-class _InlineErrorBanner extends StatelessWidget {
-  const _InlineErrorBanner({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = context.wsColors;
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: colors.dangerBg,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            Icons.error_outline_rounded,
-            size: 18,
-            color: colors.dangerFg,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              message,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.dangerFg,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _AddItemDialog extends StatefulWidget {
   const _AddItemDialog({
     required this.controller,
@@ -837,6 +798,7 @@ class _AddItemDialog extends StatefulWidget {
 }
 
 class _AddItemDialogState extends State<_AddItemDialog> {
+  final _formKey = GlobalKey<FormState>();
   String? _selectedCatalogId;
   late final TextEditingController _qtyController;
   int _qty = 1;
@@ -873,6 +835,7 @@ class _AddItemDialogState extends State<_AddItemDialog> {
   }
 
   Future<void> _submit() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
     final selectedId = _selectedCatalogId;
     if (selectedId == null) {
       setState(() => _errorMessage = 'Pilih item katalog terlebih dahulu.');
@@ -894,6 +857,10 @@ class _AddItemDialogState extends State<_AddItemDialog> {
       if (mounted) {
         setState(() => _errorMessage = e.message);
       }
+    } on Object catch (e) {
+      if (mounted) {
+        setState(() => _errorMessage = 'Gagal menambahkan item: $e');
+      }
     } finally {
       if (mounted) {
         setState(() => _isSaving = false);
@@ -911,81 +878,98 @@ class _AddItemDialogState extends State<_AddItemDialog> {
 
     return AlertDialog(
       title: const Text('Tambah Item'),
-      content: SizedBox(
-        width: 420,
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
         child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (_errorMessage != null) ...[
-                _InlineErrorBanner(message: _errorMessage!),
-                const SizedBox(height: 12),
-              ],
-              if (activeItems.isEmpty)
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_errorMessage != null) ...[
+                  InlineErrorBanner(message: _errorMessage!),
+                  const SizedBox(height: 12),
+                ],
+                if (activeItems.isEmpty)
+                  Text(
+                    'Belum ada item katalog aktif.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.mutedForeground,
+                    ),
+                  )
+                else
+                  for (final item in activeItems) ...[
+                    _CatalogPickerTile(
+                      key: ValueKey(item.id),
+                      item: item,
+                      selected: _selectedCatalogId == item.id,
+                      onTap: _isSaving
+                          ? () {}
+                          : () => setState(() => _selectedCatalogId = item.id),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                const SizedBox(height: 8),
                 Text(
-                  'Belum ada item katalog aktif.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.mutedForeground,
+                  'Jumlah',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
                   ),
-                )
-              else
-                for (final item in activeItems) ...[
-                  _CatalogPickerTile(
-                    item: item,
-                    selected: _selectedCatalogId == item.id,
-                    onTap: () => setState(() => _selectedCatalogId = item.id),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-              const SizedBox(height: 8),
-              Text(
-                'Jumlah',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
                 ),
-              ),
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  IconButton.outlined(
-                    onPressed: _qty > 1 ? () => _setQty(_qty - 1) : null,
-                    tooltip: 'Kurangi jumlah',
-                    constraints: const BoxConstraints(
-                      minWidth: 48,
-                      minHeight: 48,
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    IconButton.outlined(
+                      onPressed:
+                          (!_isSaving && _qty > 1) ? () => _setQty(_qty - 1) : null,
+                      tooltip: 'Kurangi jumlah',
+                      constraints: const BoxConstraints(
+                        minWidth: 48,
+                        minHeight: 48,
+                      ),
+                      icon: const Icon(Icons.remove_rounded),
                     ),
-                    icon: const Icon(Icons.remove_rounded),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TextField(
-                      controller: _qtyController,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      textAlign: TextAlign.center,
-                      style: context.tabularText(theme.textTheme.titleMedium),
-                      onChanged: (raw) {
-                        final parsed = int.tryParse(raw.trim());
-                        if (parsed != null) {
-                          setState(() => _qty = parsed);
-                        }
-                      },
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _qtyController,
+                        enabled: !_isSaving,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        textAlign: TextAlign.center,
+                        style: context.tabularText(theme.textTheme.titleMedium),
+                        validator: (val) {
+                          final parsed = int.tryParse((val ?? '').trim());
+                          if (parsed == null || parsed <= 0) {
+                            return 'Minimal 1';
+                          }
+                          return null;
+                        },
+                        onChanged: (raw) {
+                          final parsed = int.tryParse(raw.trim());
+                          if (parsed != null) {
+                            setState(() => _qty = parsed);
+                          }
+                        },
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.outlined(
-                    onPressed: () => _setQty(_qty + 1),
-                    tooltip: 'Tambah jumlah',
-                    constraints: const BoxConstraints(
-                      minWidth: 48,
-                      minHeight: 48,
+                    const SizedBox(width: 8),
+                    IconButton.outlined(
+                      onPressed: _isSaving ? null : () => _setQty(_qty + 1),
+                      tooltip: 'Tambah jumlah',
+                      constraints: const BoxConstraints(
+                        minWidth: 48,
+                        minHeight: 48,
+                      ),
+                      icon: const Icon(Icons.add_rounded),
                     ),
-                    icon: const Icon(Icons.add_rounded),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1005,6 +989,7 @@ class _AddItemDialogState extends State<_AddItemDialog> {
 
 class _CatalogPickerTile extends StatelessWidget {
   const _CatalogPickerTile({
+    super.key,
     required this.item,
     required this.selected,
     required this.onTap,
@@ -1118,6 +1103,7 @@ class _RecordPaymentDialog extends StatefulWidget {
 }
 
 class _RecordPaymentDialogState extends State<_RecordPaymentDialog> {
+  final _formKey = GlobalKey<FormState>();
   late final TextEditingController _amountController;
   final _noteController = TextEditingController();
   PaymentMethod _method = PaymentMethod.tunai;
@@ -1140,6 +1126,7 @@ class _RecordPaymentDialogState extends State<_RecordPaymentDialog> {
   }
 
   Future<void> _submit() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
     final amount = int.tryParse(_amountController.text.trim()) ?? 0;
     setState(() {
       _errorMessage = null;
@@ -1157,6 +1144,10 @@ class _RecordPaymentDialogState extends State<_RecordPaymentDialog> {
       if (mounted) {
         setState(() => _errorMessage = e.message);
       }
+    } on Object catch (e) {
+      if (mounted) {
+        setState(() => _errorMessage = 'Gagal mencatat pembayaran: $e');
+      }
     } finally {
       if (mounted) {
         setState(() => _isSaving = false);
@@ -1171,68 +1162,82 @@ class _RecordPaymentDialogState extends State<_RecordPaymentDialog> {
 
     return AlertDialog(
       title: const Text('Catat Pembayaran'),
-      content: SizedBox(
-        width: 400,
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 400),
         child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (_errorMessage != null) ...[
-                _InlineErrorBanner(message: _errorMessage!),
-                const SizedBox(height: 12),
-              ],
-              Text(
-                'Sisa tagihan: ${formatIdr(widget.order.remainingIdr)}',
-                style: context.tabularText(
-                  theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.mutedForeground,
-                    fontWeight: FontWeight.w600,
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_errorMessage != null) ...[
+                  InlineErrorBanner(message: _errorMessage!),
+                  const SizedBox(height: 12),
+                ],
+                Text(
+                  'Sisa tagihan: ${formatIdr(widget.order.remainingIdr)}',
+                  style: context.tabularText(
+                    theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.mutedForeground,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: _amountController,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                style: context.tabularText(theme.textTheme.bodyLarge),
-                decoration: const InputDecoration(
-                  labelText: 'Nominal (Rp)',
-                  prefixText: 'Rp ',
+                const SizedBox(height: 10),
+                TextFormField(
+                  controller: _amountController,
+                  enabled: !_isSaving,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  style: context.tabularText(theme.textTheme.bodyLarge),
+                  decoration: const InputDecoration(
+                    labelText: 'Nominal (Rp)',
+                    prefixText: 'Rp ',
+                  ),
+                  validator: (v) {
+                    final parsed = int.tryParse((v ?? '').trim());
+                    if (parsed == null || parsed <= 0) {
+                      return 'Nominal harus lebih dari 0.';
+                    }
+                    return null;
+                  },
                 ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Metode Pembayaran',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+                const SizedBox(height: 12),
+                Text(
+                  'Metode Pembayaran',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  for (final m in PaymentMethod.values)
-                    ChoiceChip(
-                      label: Text(m.label),
-                      selected: _method == m,
-                      materialTapTargetSize: MaterialTapTargetSize.padded,
-                      onSelected: (_) => setState(() => _method = m),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _noteController,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: 'Catatan (opsional)',
-                  hintText: 'Contoh: DP awal / pelunasan kasir',
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final m in PaymentMethod.values)
+                      ChoiceChip(
+                        label: Text(m.label),
+                        selected: _method == m,
+                        materialTapTargetSize: MaterialTapTargetSize.padded,
+                        onSelected:
+                            _isSaving ? null : (_) => setState(() => _method = m),
+                      ),
+                  ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _noteController,
+                  enabled: !_isSaving,
+                  maxLength: 160,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    labelText: 'Catatan (opsional)',
+                    hintText: 'Contoh: DP awal / pelunasan kasir',
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

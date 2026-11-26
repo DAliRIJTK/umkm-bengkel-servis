@@ -6,21 +6,31 @@ import 'package:umkm_app/ui/widgets/pin_dialog.dart';
 import 'package:umkm_app/ui/widgets/workshop_badges.dart';
 import 'package:umkm_app/ui/workshop_theme.dart';
 
-class CashRecapPage extends StatelessWidget {
+class CashRecapPage extends StatefulWidget {
   const CashRecapPage({super.key, required this.controller});
 
   final WorkshopController controller;
 
   @override
+  State<CashRecapPage> createState() => _CashRecapPageState();
+}
+
+class _CashRecapPageState extends State<CashRecapPage> {
+  bool _todayOnly = false;
+
+  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: controller,
+      listenable: widget.controller,
       builder: (context, _) {
-        if (!controller.isAdminUnlocked) {
-          return _AdminLockedView(controller: controller);
+        if (!widget.controller.isAdminUnlocked) {
+          return _AdminLockedView(controller: widget.controller);
         }
 
-        final recap = controller.cashRecap;
+        final now = widget.controller.currentTime;
+        final recap = _todayOnly
+            ? widget.controller.cashRecapForDate(now)
+            : widget.controller.cashRecap;
         final colors = context.wsColors;
         final textTheme = Theme.of(context).textTheme;
         final colorScheme = Theme.of(context).colorScheme;
@@ -45,7 +55,9 @@ class CashRecapPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Ringkasan pemasukan aktif dan belanja restock',
+                      _todayOnly
+                          ? 'Pemasukan aktif tanggal ${formatDateDdMmYyyy(now)}'
+                          : 'Ringkasan pemasukan aktif dan belanja restock',
                       style: textTheme.bodySmall?.copyWith(
                         color: colors.mutedForeground,
                       ),
@@ -53,13 +65,29 @@ class CashRecapPage extends StatelessWidget {
                   ],
                 ),
                 OutlinedButton.icon(
-                  onPressed: controller.lockAdmin,
+                  onPressed: widget.controller.lockAdmin,
                   icon: const Icon(Icons.lock_outline_rounded, size: 18),
                   label: const Text('Kunci Mode Admin'),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
+            SegmentedButton<bool>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment<bool>(
+                  value: false,
+                  label: Text('Semua Aktif'),
+                ),
+                ButtonSegment<bool>(
+                  value: true,
+                  label: Text('Hari Ini'),
+                ),
+              ],
+              selected: {_todayOnly},
+              onSelectionChanged: (sel) => setState(() => _todayOnly = sel.first),
+            ),
+            const SizedBox(height: 14),
             Card(
               color: colorScheme.primary,
               child: Padding(
@@ -76,7 +104,9 @@ class CashRecapPage extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Omzet Masuk Aktif',
+                            _todayOnly
+                                ? 'Omzet Masuk Hari Ini'
+                                : 'Omzet Masuk Aktif',
                             style: textTheme.titleSmall?.copyWith(
                               color: colorScheme.onPrimary.withValues(alpha: 0.9),
                               fontWeight: FontWeight.w600,
@@ -119,28 +149,22 @@ class CashRecapPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+                    Row(
                       children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.receipt_long_outlined,
-                              color: colors.warningFg,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Piutang Work Order Aktif',
-                              style: textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
+                        Icon(
+                          Icons.receipt_long_outlined,
+                          color: colors.warningFg,
                         ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Piutang Work Order Aktif',
+                            style: textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
                         StatusPill(
                           label: '${formatNumber(recap.unpaidOrderCount)} WO',
                           background: recap.unpaidOrderCount > 0
@@ -175,25 +199,25 @@ class CashRecapPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
+            Row(
               children: [
-                Text(
-                  'Daftar Belanja Restock Prioritas',
-                  style: textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                Expanded(
+                  child: Text(
+                    'Daftar Belanja Restock Prioritas',
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-                if (recap.lowStockItems.isNotEmpty)
+                if (recap.lowStockItems.isNotEmpty) ...[
+                  const SizedBox(width: 8),
                   StatusPill(
                     label: '${formatNumber(recap.lowStockItems.length)} Item',
-                    background: colors.warningBg,
-                    foreground: colors.warningFg,
+                    background: colors.dangerBg,
+                    foreground: colors.dangerFg,
                     icon: Icons.warning_amber_rounded,
                   ),
+                ],
               ],
             ),
             const SizedBox(height: 10),
@@ -207,6 +231,7 @@ class CashRecapPage extends StatelessWidget {
             else
               ...recap.lowStockItems.map(
                 (item) => Padding(
+                  key: ValueKey(item.id),
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Card(
                     child: Padding(
@@ -249,8 +274,8 @@ class CashRecapPage extends StatelessWidget {
                           StatusPill(
                             label:
                                 'MENIPIS ${formatNumber(item.stockQty)}/${formatNumber(item.minStock)}',
-                            background: colors.warningBg,
-                            foreground: colors.warningFg,
+                            background: colors.dangerBg,
+                            foreground: colors.dangerFg,
                             icon: Icons.warning_amber_rounded,
                           ),
                         ],

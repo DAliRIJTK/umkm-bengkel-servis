@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:umkm_app/domain/workshop_exceptions.dart';
+import 'package:umkm_app/domain/workshop_logic.dart';
 import 'package:umkm_app/domain/workshop_models.dart';
 import 'package:umkm_app/state/workshop_controller.dart';
+import 'package:umkm_app/ui/widgets/workshop_badges.dart';
 import 'package:umkm_app/ui/workshop_theme.dart';
 
 Future<ServiceOrder?> showNewOrderSheet(
@@ -35,7 +37,10 @@ class _NewOrderSheetBodyState extends State<_NewOrderSheetBody> {
   final _odometerController = TextEditingController();
   final _mechanicController = TextEditingController(text: 'Bang Hendra');
   final _complaintController = TextEditingController();
+  final _dpController = TextEditingController();
 
+  final Set<String> _selectedCatalogIds = <String>{};
+  PaymentMethod _dpMethod = PaymentMethod.tunai;
   bool _isSubmitting = false;
   String? _errorMessage;
 
@@ -48,6 +53,7 @@ class _NewOrderSheetBodyState extends State<_NewOrderSheetBody> {
     _odometerController.dispose();
     _mechanicController.dispose();
     _complaintController.dispose();
+    _dpController.dispose();
     super.dispose();
   }
 
@@ -63,6 +69,17 @@ class _NewOrderSheetBodyState extends State<_NewOrderSheetBody> {
       return;
     }
 
+    final dpText = _dpController.text.trim();
+    final dpAmount = dpText.isEmpty ? 0 : (int.tryParse(dpText) ?? -1);
+    if (dpAmount < 0) {
+      setState(() => _errorMessage = 'Nominal DP harus berupa angka >= 0.');
+      return;
+    }
+
+    final initialItems = _selectedCatalogIds
+        .map<InitialOrderItemSpec>((id) => (catalogItemId: id, qty: 1))
+        .toList();
+
     setState(() => _isSubmitting = true);
     try {
       final created = await widget.controller.createOrder(
@@ -73,6 +90,9 @@ class _NewOrderSheetBodyState extends State<_NewOrderSheetBody> {
         odometerKm: odometer,
         complaint: _complaintController.text,
         mechanicName: _mechanicController.text,
+        initialItems: initialItems,
+        initialDpIdr: dpAmount,
+        dpMethod: _dpMethod,
       );
       if (mounted) {
         Navigator.of(context).pop(created);
@@ -80,6 +100,10 @@ class _NewOrderSheetBodyState extends State<_NewOrderSheetBody> {
     } on WorkshopException catch (e) {
       if (mounted) {
         setState(() => _errorMessage = e.message);
+      }
+    } on Object catch (e) {
+      if (mounted) {
+        setState(() => _errorMessage = 'Gagal menyimpan work order: $e');
       }
     } finally {
       if (mounted) {
@@ -100,6 +124,9 @@ class _NewOrderSheetBodyState extends State<_NewOrderSheetBody> {
     final theme = Theme.of(context);
     final colors = context.wsColors;
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final availableItems = widget.controller.snapshot.catalog
+        .where((c) => c.isActive && (c.kind == CatalogKind.jasa || c.stockQty > 0))
+        .toList();
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -134,33 +161,7 @@ class _NewOrderSheetBodyState extends State<_NewOrderSheetBody> {
               ),
               const SizedBox(height: 12),
               if (_errorMessage != null) ...[
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: colors.dangerBg,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.error_outline_rounded,
-                        size: 20,
-                        color: colors.dangerFg,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          _errorMessage!,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colors.dangerFg,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                InlineErrorBanner(message: _errorMessage!),
                 const SizedBox(height: 12),
               ],
               TextFormField(
@@ -168,7 +169,10 @@ class _NewOrderSheetBodyState extends State<_NewOrderSheetBody> {
                 controller: _plateController,
                 textCapitalization: TextCapitalization.characters,
                 textInputAction: TextInputAction.next,
-                style: context.tabularText(theme.textTheme.bodyLarge),
+                style: context.tabularText(
+                  theme.textTheme.bodyLarge,
+                  monospace: true,
+                ),
                 decoration: const InputDecoration(
                   labelText: 'Plat Nomor',
                   hintText: 'Contoh: B 4821 KLM',
@@ -259,15 +263,88 @@ class _NewOrderSheetBodyState extends State<_NewOrderSheetBody> {
                 ),
                 validator: (v) => _requiredText(v, 'Keluhan servis'),
               ),
+              if (availableItems.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Text(
+                  'Item Jasa / Sparepart Awal (Opsional)',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final item in availableItems)
+                      FilterChip(
+                        label: Text(
+                          '${item.name} (${formatIdr(item.priceIdr)})',
+                        ),
+                        selected: _selectedCatalogIds.contains(item.id),
+                        materialTapTargetSize: MaterialTapTargetSize.padded,
+                        onSelected: _isSubmitting
+                            ? null
+                            : (selected) {
+                                setState(() {
+                                  if (selected) {
+                                    _selectedCatalogIds.add(item.id);
+                                  } else {
+                                    _selectedCatalogIds.remove(item.id);
+                                  }
+                                });
+                              },
+                      ),
+                  ],
+                ),
+              ],
+              if (_selectedCatalogIds.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                TextFormField(
+                  key: const Key('new_order_dp'),
+                  controller: _dpController,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  style: context.tabularText(theme.textTheme.bodyLarge),
+                  decoration: InputDecoration(
+                    labelText: 'DP Awal (Opsional, Rp)',
+                    prefixText: 'Rp ',
+                    helperText:
+                        'Kosongkan atau isi 0 jika belum ada uang muka',
+                    helperStyle: theme.textTheme.labelSmall?.copyWith(
+                      color: colors.mutedForeground,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final m in PaymentMethod.values)
+                      ChoiceChip(
+                        label: Text(m.label),
+                        selected: _dpMethod == m,
+                        materialTapTargetSize: MaterialTapTargetSize.padded,
+                        onSelected: _isSubmitting
+                            ? null
+                            : (_) => setState(() => _dpMethod = m),
+                      ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 18),
               FilledButton.icon(
                 key: const Key('new_order_submit'),
                 onPressed: _isSubmitting ? null : _submit,
                 icon: _isSubmitting
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: theme.colorScheme.onPrimary,
+                        ),
                       )
                     : const Icon(Icons.add_task_rounded),
                 label: Text(_isSubmitting ? 'Menyimpan...' : 'Buat Work Order'),

@@ -32,6 +32,15 @@ String formatNumber(int value) {
   return '${value < 0 ? '-' : ''}$buf';
 }
 
+/// Formats date cleanly as DD/MM/YYYY.
+String formatDateDdMmYyyy(DateTime dt) {
+  final dd = dt.day.toString().padLeft(2, '0');
+  final mm = dt.month.toString().padLeft(2, '0');
+  return '$dd/$mm/${dt.year}';
+}
+
+typedef InitialOrderItemSpec = ({String catalogItemId, int qty});
+
 class WorkshopLogic {
   static WorkshopSnapshot createOrder(
     WorkshopSnapshot snapshot, {
@@ -42,6 +51,9 @@ class WorkshopLogic {
     required int odometerKm,
     required String complaint,
     String mechanicName = 'Bang Hendra',
+    List<InitialOrderItemSpec> initialItems = const [],
+    int initialDpIdr = 0,
+    PaymentMethod dpMethod = PaymentMethod.tunai,
     DateTime? now,
   }) {
     final ts = now ?? DateTime.now();
@@ -63,6 +75,11 @@ class WorkshopLogic {
       odometerKm,
       'Odometer (km)',
       field: 'odometerKm',
+    );
+    WorkshopValidators.requireNonNegativeInt(
+      initialDpIdr,
+      'Nominal DP',
+      field: 'initialDpIdr',
     );
     final cleanComplaint = WorkshopValidators.requireNonBlank(
       complaint,
@@ -104,10 +121,33 @@ class WorkshopLogic {
       updatedAt: ts,
     );
 
-    return snapshot.copyWith(
+    var next = snapshot.copyWith(
       orders: [created, ...snapshot.orders],
       nextOrderSeq: seq + 1,
     );
+
+    for (final spec in initialItems) {
+      next = addLineItem(
+        next,
+        orderId: created.id,
+        catalogItemId: spec.catalogItemId,
+        qty: spec.qty,
+        now: ts,
+      );
+    }
+
+    if (initialDpIdr > 0) {
+      next = recordPayment(
+        next,
+        orderId: created.id,
+        amountIdr: initialDpIdr,
+        method: dpMethod,
+        note: 'DP saat pendaftaran',
+        now: ts,
+      );
+    }
+
+    return next;
   }
 
   static WorkshopSnapshot addLineItem(
@@ -265,6 +305,7 @@ class WorkshopLogic {
     int? nextServiceKm = order.nextServiceKm;
     DateTime? nextServiceDate = order.nextServiceDate;
     DateTime? completedAt = order.completedAt;
+    var clearCompletion = false;
 
     if (nextStatus == OrderStatus.selesai || nextStatus == OrderStatus.diambil) {
       completedAt ??= ts;
@@ -272,6 +313,10 @@ class WorkshopLogic {
       nextServiceDate = ts.add(
         Duration(days: snapshot.settings.defaultNextServiceDays),
       );
+    } else if (nextStatus == OrderStatus.dikerjakan &&
+        order.status == OrderStatus.selesai) {
+      // Clear stale completion/reminder metadata when reopening a finished order.
+      clearCompletion = true;
     }
 
     final updatedOrders = List<ServiceOrder>.from(snapshot.orders);
@@ -280,6 +325,7 @@ class WorkshopLogic {
       nextServiceKm: nextServiceKm,
       nextServiceDate: nextServiceDate,
       completedAt: completedAt,
+      clearCompletion: clearCompletion,
       updatedAt: ts,
     );
 
@@ -332,7 +378,7 @@ class WorkshopLogic {
       method: method,
       kind: kind,
       paidAt: ts,
-      note: WorkshopValidators.sanitizeReceiptText(note),
+      note: WorkshopValidators.sanitizeReceiptText(note, maxLength: 160),
     );
 
     final updatedOrders = List<ServiceOrder>.from(snapshot.orders);
@@ -464,7 +510,10 @@ class WorkshopLogic {
     return snapshot.copyWith(catalog: updated, nextItemSeq: nextSeq);
   }
 
-  static CashRecap computeCashRecap(WorkshopSnapshot snapshot) {
+  static CashRecap computeCashRecap(
+    WorkshopSnapshot snapshot, {
+    DateTime? forDate,
+  }) {
     final byMethod = {
       for (final m in PaymentMethod.values) m: 0,
     };
@@ -472,11 +521,19 @@ class WorkshopLogic {
     var receivables = 0;
     var unpaidCount = 0;
 
+    bool matchesDay(DateTime paidAt) {
+      if (forDate == null) return true;
+      return paidAt.year == forDate.year &&
+          paidAt.month == forDate.month &&
+          paidAt.day == forDate.day;
+    }
+
     for (final order in snapshot.orders) {
       if (order.status == OrderStatus.dibatalkan) {
         continue;
       }
       for (final payment in order.payments) {
+        if (!matchesDay(payment.paidAt)) continue;
         byMethod[payment.method] =
             (byMethod[payment.method] ?? 0) + payment.amountIdr;
         totalRevenue += payment.amountIdr;
@@ -542,10 +599,7 @@ class WhatsAppReceiptFormatter {
       'Pengingat Servis Berikutnya: *${formatNumber(targetKm)} km*',
     );
     if (order.nextServiceDate != null) {
-      final d = order.nextServiceDate!;
-      final dd = d.day.toString().padLeft(2, '0');
-      final mm = d.month.toString().padLeft(2, '0');
-      buf.write(' atau tanggal $dd/$mm/${d.year}');
+      buf.write(' atau tanggal ${formatDateDdMmYyyy(order.nextServiceDate!)}');
     }
     return buf.toString();
   }

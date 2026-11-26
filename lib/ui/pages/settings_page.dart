@@ -33,6 +33,10 @@ class SettingsPage extends StatelessWidget {
   }
 
   Future<void> _handleChangePin(BuildContext context) async {
+    if (!controller.isAdminUnlocked) {
+      final unlocked = await showAdminPinDialog(context, controller);
+      if (!unlocked || !context.mounted) return;
+    }
     final changed = await showDialog<bool>(
       context: context,
       builder: (ctx) => _ChangeAdminPinDialog(controller: controller),
@@ -113,28 +117,22 @@ class SettingsPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 8,
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+                    Row(
                       children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.storefront_outlined,
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Profil Bengkel',
-                              style: textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
+                        Icon(
+                          Icons.storefront_outlined,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Profil Bengkel',
+                            style: textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
                         OutlinedButton.icon(
                           key: const Key('settings_edit_profile_btn'),
                           onPressed: () => _handleEditProfile(context),
@@ -178,28 +176,22 @@ class SettingsPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+                    Row(
                       children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.security_outlined,
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Keamanan & PIN Admin',
-                              style: textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
+                        Icon(
+                          Icons.security_outlined,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Keamanan & PIN Admin',
+                            style: textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
                         StatusPill(
                           label: isUnlocked ? 'TERBUKA' : 'TERKUNCI',
                           background:
@@ -396,18 +388,21 @@ class _EditWorkshopProfileDialogState
       if (mounted) Navigator.of(context).pop(true);
     } on WorkshopException catch (e) {
       if (mounted) {
-        setState(() {
-          _errorText = e.message;
-          _submitting = false;
-        });
+        setState(() => _errorText = e.message);
+      }
+    } on Object catch (e) {
+      if (mounted) {
+        setState(() => _errorText = 'Gagal menyimpan profil: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _submitting = false);
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.wsColors;
-
     return AlertDialog(
       title: const Text('Ubah Profil Bengkel'),
       content: ConstrainedBox(
@@ -482,20 +477,7 @@ class _EditWorkshopProfileDialogState
                 ),
                 if (_errorText != null) ...[
                   const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: colors.dangerBg,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      _errorText!,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: colors.dangerFg,
-                            fontWeight: FontWeight.w600,
-                          ),
-                    ),
-                  ),
+                  InlineErrorBanner(message: _errorText!),
                 ],
               ],
             ),
@@ -555,10 +537,15 @@ class _ChangeAdminPinDialogState extends State<_ChangeAdminPinDialog> {
       if (mounted) Navigator.of(context).pop(true);
     } on WorkshopException catch (e) {
       if (mounted) {
-        setState(() {
-          _errorText = e.message;
-          _submitting = false;
-        });
+        setState(() => _errorText = e.message);
+      }
+    } on Object catch (e) {
+      if (mounted) {
+        setState(() => _errorText = 'Gagal mengganti PIN: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _submitting = false);
       }
     }
   }
@@ -573,8 +560,6 @@ class _ChangeAdminPinDialogState extends State<_ChangeAdminPinDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.wsColors;
-
     return AlertDialog(
       title: const Text('Ganti PIN Admin'),
       content: ConstrainedBox(
@@ -628,20 +613,7 @@ class _ChangeAdminPinDialogState extends State<_ChangeAdminPinDialog> {
                 ),
                 if (_errorText != null) ...[
                   const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: colors.dangerBg,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      _errorText!,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: colors.dangerFg,
-                            fontWeight: FontWeight.w600,
-                          ),
-                    ),
-                  ),
+                  InlineErrorBanner(message: _errorText!),
                 ],
               ],
             ),

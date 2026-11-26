@@ -58,9 +58,6 @@ class _QueuePageState extends State<QueuePage> {
         final orders = widget.controller.filteredOrders;
         final activeFilter = widget.controller.statusFilter;
         final hasQuery = widget.controller.searchQuery.trim().isNotEmpty;
-        if (!hasQuery && _searchController.text.isNotEmpty) {
-          _searchController.clear();
-        }
 
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
@@ -254,8 +251,12 @@ class _KpiTile extends StatelessWidget {
         ),
       ),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
+      child: Semantics(
+        button: true,
+        selected: isSelected,
+        label: '${status.label}: ${formatNumber(count)} motor',
+        child: InkWell(
+          onTap: onTap,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
           child: Padding(
@@ -303,6 +304,7 @@ class _KpiTile extends StatelessWidget {
           ),
         ),
       ),
+      ),
     );
   }
 }
@@ -324,8 +326,12 @@ class _OrderQueueCard extends StatelessWidget {
     return Card(
       key: ValueKey(order.id),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
+      child: Semantics(
+        button: true,
+        label:
+            'Work order ${order.orderCode}, plat ${order.plateNumber}, ${order.vehicleModel}, status ${order.status.label}',
+        child: InkWell(
+          onTap: onTap,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
           child: Padding(
@@ -350,6 +356,7 @@ class _OrderQueueCard extends StatelessWidget {
                             theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w800,
                             ),
+                            monospace: true,
                           ),
                         ),
                         Container(
@@ -368,6 +375,7 @@ class _OrderQueueCard extends StatelessWidget {
                                 color: colors.mutedForeground,
                                 fontWeight: FontWeight.w700,
                               ),
+                              monospace: true,
                             ),
                           ),
                         ),
@@ -466,6 +474,7 @@ class _OrderQueueCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }

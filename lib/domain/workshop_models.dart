@@ -337,6 +337,7 @@ class ServiceOrder {
     DateTime? nextServiceDate,
     DateTime? updatedAt,
     DateTime? completedAt,
+    bool clearCompletion = false,
   }) =>
       ServiceOrder(
         id: id,
@@ -351,11 +352,13 @@ class ServiceOrder {
         status: status ?? this.status,
         items: items ?? this.items,
         payments: payments ?? this.payments,
-        nextServiceKm: nextServiceKm ?? this.nextServiceKm,
-        nextServiceDate: nextServiceDate ?? this.nextServiceDate,
+        nextServiceKm:
+            clearCompletion ? null : (nextServiceKm ?? this.nextServiceKm),
+        nextServiceDate:
+            clearCompletion ? null : (nextServiceDate ?? this.nextServiceDate),
         createdAt: createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
-        completedAt: completedAt ?? this.completedAt,
+        completedAt: clearCompletion ? null : (completedAt ?? this.completedAt),
       );
 
   Map<String, dynamic> toJson() => {

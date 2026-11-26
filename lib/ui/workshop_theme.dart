@@ -55,7 +55,7 @@ class WorkshopColors extends ThemeExtension<WorkshopColors> {
     infoBg: Color(0xFFDBEAFE),
     infoFg: Color(0xFF1D4ED8),
     neutralBg: Color(0xFFE2E8F0),
-    neutralFg: Color(0xFF334155),
+    neutralFg: Color(0xFF475569),
     tealBg: Color(0xFFCCFBF1),
     tealFg: Color(0xFF0F766E),
   );
@@ -284,8 +284,10 @@ extension WorkshopThemeContext on BuildContext {
   WorkshopColors get wsColors =>
       Theme.of(this).extension<WorkshopColors>() ?? WorkshopColors.light;
 
-  TextStyle tabularText(TextStyle? base) {
+  TextStyle tabularText(TextStyle? base, {bool monospace = false}) {
     return (base ?? const TextStyle()).copyWith(
+      fontFamily: monospace ? 'monospace' : base?.fontFamily,
+      fontFamilyFallback: monospace ? const ['Consolas', 'Roboto Mono'] : null,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
   }

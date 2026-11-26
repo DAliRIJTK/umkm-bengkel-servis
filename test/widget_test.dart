@@ -175,6 +175,11 @@ void main() {
 
     expect(find.byType(NavigationRail), findsOneWidget);
 
+    // Verify 48x48dp minimum touch targets on primary interactive controls
+    expect(tester.getSize(find.byKey(const Key('fab_new_order'))).height, greaterThanOrEqualTo(48));
+    expect(tester.getSize(find.byKey(const Key('theme_toggle_btn'))).width, greaterThanOrEqualTo(48));
+    expect(tester.getSize(find.byKey(const Key('theme_toggle_btn'))).height, greaterThanOrEqualTo(48));
+
     await tester.tap(find.byKey(const Key('theme_toggle_btn')));
     await tester.pumpAndSettle();
     expect(controller.themeMode, ThemeMode.dark);
@@ -198,6 +203,32 @@ void main() {
 
     expect(find.text('Omzet Masuk Aktif'), findsOneWidget);
     expect(find.text('Rp 123.000'), findsOneWidget);
+
+    // Navigate to Sparepart tab and test low-stock filter + Restock dialog
+    await tester.tap(find.text('Sparepart'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('sparepart stok menipis'), findsOneWidget);
+
+    await tester.tap(find.text('Menipis'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('restock_PART-OLY-YML')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simpan Stok'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Semua'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.textContaining('AMAN 9/5'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.textContaining('AMAN 9/5'), findsOneWidget);
+
+    // Navigate to Setelan tab and verify theme & PIN settings render cleanly
+    await tester.tap(find.text('Setelan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Keamanan & PIN Admin'), findsOneWidget);
+    expect(find.byKey(const Key('settings_change_pin_btn')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

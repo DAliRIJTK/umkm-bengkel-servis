@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:umkm_app/data/workshop_store.dart';
 import 'package:umkm_app/domain/workshop_exceptions.dart';
+import 'package:umkm_app/domain/workshop_models.dart';
 import 'package:umkm_app/state/workshop_controller.dart';
 
 void main() {
@@ -23,12 +24,35 @@ void main() {
       expect(controller.snapshot.catalog.length, 8);
       expect(controller.isAdminUnlocked, isFalse);
 
-      // Admin action blocked while locked
+      // Admin actions blocked while locked
       await expectLater(
         controller.restockItem(
           catalogItemId: controller.snapshot.catalog.first.id,
           deltaQty: 5,
         ),
+        throwsA(isA<AuthException>()),
+      );
+      await expectLater(
+        controller.upsertCatalogItem(
+          sku: 'JASA-NEW-01',
+          name: 'Cek Kelistrikan',
+          kind: CatalogKind.jasa,
+          unit: 'jasa',
+          priceIdr: 40000,
+          stockQty: 0,
+          minStock: 0,
+        ),
+        throwsA(isA<AuthException>()),
+      );
+      await expectLater(
+        controller.updateWorkshopSettings(
+          workshopName: 'Bengkel Baru',
+          workshopPhone: '081200001111',
+        ),
+        throwsA(isA<AuthException>()),
+      );
+      await expectLater(
+        controller.changeAdminPin(currentPin: '123456', newPin: '654321'),
         throwsA(isA<AuthException>()),
       );
 

@@ -72,6 +72,11 @@ class WorkshopController extends ChangeNotifier {
 
   CashRecap get cashRecap => WorkshopLogic.computeCashRecap(snapshot);
 
+  CashRecap cashRecapForDate(DateTime? date) =>
+      WorkshopLogic.computeCashRecap(snapshot, forDate: date);
+
+  DateTime get currentTime => _clock();
+
   List<CatalogItem> get lowStockItems => cashRecap.lowStockItems;
 
   Future<void> init() {
@@ -106,6 +111,8 @@ class WorkshopController extends ChangeNotifier {
         final seeded = WorkshopSeed.createInitialSnapshot(now: _clock());
         await _store.save(seeded);
         _snapshot = seeded;
+      } on Object catch (e) {
+        _loadError = 'Gagal membuat ulang data demo: $e';
       } finally {
         _isLoading = false;
         notifyListeners();
@@ -171,6 +178,7 @@ class WorkshopController extends ChangeNotifier {
     required String newPin,
   }) {
     return _enqueue(() async {
+      _requireAdmin();
       if (_rateLimiter.isLocked) {
         throw AuthException(
           'Akses PIN terkunci sementara (${_rateLimiter.remainingSeconds} detik).',
@@ -185,6 +193,12 @@ class WorkshopController extends ChangeNotifier {
       )) {
         _rateLimiter.recordFailure();
         notifyListeners();
+        if (_rateLimiter.isLocked) {
+          throw AuthException(
+            'PIN salah 5 kali. Terkunci sementara ${_rateLimiter.remainingSeconds} detik.',
+            field: 'currentPin',
+          );
+        }
         throw AuthException(
           'PIN lama tidak sesuai (sisa ${_rateLimiter.attemptsRemaining} percobaan).',
           field: 'currentPin',
@@ -199,7 +213,6 @@ class WorkshopController extends ChangeNotifier {
       await _store.save(next);
       _snapshot = next;
       _rateLimiter.reset();
-      _isAdminUnlocked = true;
       notifyListeners();
     });
   }
@@ -252,6 +265,9 @@ class WorkshopController extends ChangeNotifier {
     required int odometerKm,
     required String complaint,
     String mechanicName = 'Bang Hendra',
+    List<InitialOrderItemSpec> initialItems = const [],
+    int initialDpIdr = 0,
+    PaymentMethod dpMethod = PaymentMethod.tunai,
   }) {
     return _enqueue(() async {
       final next = WorkshopLogic.createOrder(
@@ -263,6 +279,9 @@ class WorkshopController extends ChangeNotifier {
         odometerKm: odometerKm,
         complaint: complaint,
         mechanicName: mechanicName,
+        initialItems: initialItems,
+        initialDpIdr: initialDpIdr,
+        dpMethod: dpMethod,
         now: _clock(),
       );
       await _store.save(next);

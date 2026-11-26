@@ -161,26 +161,41 @@ class _WorkshopShellState extends State<WorkshopShell> {
                   ),
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
-                    child: TextButton.icon(
-                      key: const Key('appbar_admin_btn'),
-                      onPressed: _toggleAdminSession,
-                      style: TextButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        backgroundColor: widget.controller.isAdminUnlocked
-                            ? colors.successFg.withValues(alpha: 0.25)
-                            : Colors.white.withValues(alpha: 0.14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                      ),
-                      icon: Icon(
-                        widget.controller.isAdminUnlocked
-                            ? Icons.lock_open_rounded
-                            : Icons.lock_outline_rounded,
-                        size: 18,
-                      ),
-                      label: Text(
-                        widget.controller.isAdminUnlocked ? 'Admin' : 'Kunci',
+                    child: Semantics(
+                      button: true,
+                      label: widget.controller.isAdminUnlocked
+                          ? 'Mode Admin aktif, ketuk untuk mengunci'
+                          : 'Mode Admin terkunci, ketuk untuk membuka dengan PIN',
+                      child: Builder(
+                        builder: (btnCtx) {
+                          final appBarFg =
+                              Theme.of(btnCtx).appBarTheme.foregroundColor ??
+                                  Theme.of(btnCtx).colorScheme.onPrimary;
+                          return TextButton.icon(
+                            key: const Key('appbar_admin_btn'),
+                            onPressed: _toggleAdminSession,
+                            style: TextButton.styleFrom(
+                              foregroundColor: appBarFg,
+                              backgroundColor: widget.controller.isAdminUnlocked
+                                  ? colors.successFg.withValues(alpha: 0.25)
+                                  : appBarFg.withValues(alpha: 0.14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                            ),
+                            icon: Icon(
+                              widget.controller.isAdminUnlocked
+                                  ? Icons.lock_open_rounded
+                                  : Icons.lock_outline_rounded,
+                              size: 18,
+                            ),
+                            label: Text(
+                              widget.controller.isAdminUnlocked
+                                  ? 'Admin'
+                                  : 'Kunci',
+                            ),
+                          );
+                        },
                       ),
                     ),
                   ),

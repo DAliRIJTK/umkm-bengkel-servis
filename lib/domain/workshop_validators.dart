@@ -76,9 +76,17 @@ class WorkshopValidators {
     return cleaned;
   }
 
+  static const int maxSqlInt32 = 2147483647;
+
   static int requirePositiveInt(int value, String label, {String? field}) {
     if (value <= 0) {
       throw ValidationException('$label harus lebih dari 0.', field: field);
+    }
+    if (value > maxSqlInt32) {
+      throw ValidationException(
+        '$label melebihi batas maksimum sistem.',
+        field: field,
+      );
     }
     return value;
   }
@@ -87,10 +95,25 @@ class WorkshopValidators {
     if (value < 0) {
       throw ValidationException('$label tidak boleh negatif.', field: field);
     }
+    if (value > maxSqlInt32) {
+      throw ValidationException(
+        '$label melebihi batas maksimum sistem.',
+        field: field,
+      );
+    }
     return value;
   }
 
-  static String sanitizeReceiptText(String raw) {
-    return raw.replaceAll(_controlChars, ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  static String sanitizeReceiptText(String raw, {int? maxLength}) {
+    final cleaned = raw
+        .replaceAll(_controlChars, ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (maxLength != null && cleaned.length > maxLength) {
+      throw ValidationException(
+        'Teks maksimal $maxLength karakter.',
+      );
+    }
+    return cleaned;
   }
 }

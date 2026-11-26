@@ -47,11 +47,18 @@ class PinCrypto {
     String expectedHashHex, {
     int iterations = 10000,
   }) {
-    if (!_pinPattern.hasMatch(pin) || saltHex.isEmpty || expectedHashHex.isEmpty) {
+    if (!_pinPattern.hasMatch(pin) ||
+        saltHex.isEmpty ||
+        saltHex.length.isOdd ||
+        expectedHashHex.isEmpty) {
       return false;
     }
-    final candidate = hashPin(pin, saltHex, iterations: iterations);
-    return constantTimeEquals(candidate, expectedHashHex);
+    try {
+      final candidate = hashPin(pin, saltHex, iterations: iterations);
+      return constantTimeEquals(candidate, expectedHashHex);
+    } on FormatException {
+      return false;
+    }
   }
 
   static bool constantTimeEquals(String a, String b) {

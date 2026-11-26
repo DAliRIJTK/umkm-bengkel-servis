@@ -1,0 +1,20 @@
+name: umkm_app
+description: "BengkelKu — Aplikasi Mobile Antrean Servis & Stok Sparepart Bengkel Motor UMKM."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
